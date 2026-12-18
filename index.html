@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#fbf7ef" />
+<meta name="description" content="2027. 1. 1. 기준 군포·의왕 특수학급·특수학교 설치 현황과 꿈이든카드 서비스지원기관 지도 (경기도군포의왕교육지원청 특수교육지원센터)" />
+<title>군포·의왕 특수학급 · 꿈이든카드 지도</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  :root{
+    --sbw:360px;
+    --c-special:#6b7280; --c-kinder:#22c55e; --c-elem:#3b82f6; --c-mid:#ec4899; --c-high:#f59e0b;
+    --ink:#221d14; --ink2:#6b6355; --ink3:#8a7f6b; --line:#ece4d6; --card:#ffffff; --cream:#fbf7ef;
+    --shadow:0 6px 20px rgba(24,20,10,.14);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    color:var(--ink);background:#e8eef3;overflow:hidden;font-size:13px}
+  button{font-family:inherit}
+
+  /* ============ layout ============ */
+  #map{position:absolute;top:0;bottom:0;left:var(--sbw);right:0;z-index:1;background:#e8eef3}
+  .mapwrap{position:absolute;inset:0;pointer-events:none}
+  .mapwrap > *{pointer-events:auto}
+
+  /* ============ mobile top bar ============ */
+  .mbar{display:none;position:absolute;top:0;left:0;right:0;height:54px;z-index:1100;align-items:center;gap:9px;
+    padding:0 10px;background:linear-gradient(#fdfaf4,#f8f2e6);border-bottom:1px solid var(--line);box-shadow:0 1px 8px rgba(30,20,0,.06)}
+  .mbar #btnMenu{border:1px solid var(--line);background:#fff;border-radius:10px;width:36px;height:36px;font-size:16px;cursor:pointer}
+  .mbar .mt{flex:1;font-size:12.5px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mbar .mb{font-size:9.5px;font-weight:700;color:var(--ink3);flex:0 0 auto}
+
+  /* ============ sidebar ============ */
+  .sidebar{position:absolute;top:0;left:0;bottom:0;width:var(--sbw);z-index:1200;display:flex;flex-direction:column;
+    background:var(--cream);border-right:1px solid var(--line);box-shadow:6px 0 24px rgba(50,35,5,.07)}
+  .sb-top{padding:13px 14px 11px;background:linear-gradient(#fdfaf4,#f8f2e6);border-bottom:1px solid var(--line);flex:0 0 auto}
+  .brand{display:flex;align-items:center;gap:9px}
+  .logo{width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid #ecdfc8;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:inset 0 0 0 3px #fdf6e8}
+  .brand h1{margin:0;font-size:14px;font-weight:800;line-height:1.3;letter-spacing:-.3px;color:var(--ink)}
+  .basis{margin:2px 0 0;font-size:10.5px;color:var(--ink3);font-weight:800}
+  .org{margin:7px 0 0;font-size:10px;color:var(--ink3);font-weight:600}
+  .sbclose{display:none;margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:9px;
+    width:28px;height:28px;font-size:13px;color:var(--ink2);cursor:pointer;flex:0 0 auto}
+  .stats{display:flex;margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .st{flex:1;text-align:center;padding:7px 3px}
+  .st + .st{border-left:1px solid #f2ece0}
+  .st b{display:block;font-size:16px;font-weight:800;line-height:1.2;color:#1d4ed8;font-variant-numeric:tabular-nums}
+  .st.c2 b{color:#0f766e}
+  .st.c3 b{color:#b45309}
+  .st span{font-size:9.5px;color:var(--ink3);font-weight:700}
+
+  .menu{display:flex;flex-direction:column;gap:7px;padding:10px 12px 2px;flex:0 0 auto}
+  .mi{display:flex;align-items:center;gap:9px;width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;
+    padding:9px 10px;cursor:pointer;text-align:left;transition:.14s}
+  .mi:hover{border-color:#dccfb6}
+  .mi .mi-ic{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;
+    background:#eef2ff;flex:0 0 auto}
+  .mi[data-tab="near"] .mi-ic{background:#ecfdf5}
+  .mi[data-tab="qna"] .mi-ic{background:#fef2f2}
+  .mi .mi-tx{flex:1;font-size:12.5px;font-weight:800;color:#2f2a22;letter-spacing:-.2px}
+  .mi .mi-ar{color:#c3b8a3;font-size:15px;font-weight:800;line-height:1}
+  .mi.on{border-color:#cbc2f2;background:#f7f4ff;box-shadow:0 2px 10px rgba(80,60,160,.1)}
+
+  .sb-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 26px;-webkit-overflow-scrolling:touch}
+  .view[hidden]{display:none !important}
+
+  /* chips + fields */
+  .chips{display:flex;gap:5px;flex-wrap:wrap}
+  .chips.city{margin-top:6px}
+  .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;color:#5b5344;
+    font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:999px;cursor:pointer;transition:.12s}
+  .chip:hover{border-color:#d9cbb2}
+  .chip.on{background:#243b53;border-color:#243b53;color:#fff}
+  .chip .cdot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:0 0 auto}
+  .chip.on .cdot{box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+  .field{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:11px;background:#fff;padding:0 9px;margin-top:8px}
+  .field:focus-within{border-color:#c7d2fe;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+  .field .fi{font-size:12px;opacity:.75}
+  .field input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:12.5px;padding:9px 0;color:var(--ink)}
+  .field input::placeholder{color:#b3a996}
+  .field .mini{border:0;background:#243b53;color:#fff;font-size:11px;font-weight:800;border-radius:8px;padding:6px 10px;cursor:pointer;flex:0 0 auto}
+  .listhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 1px 5px;font-size:10.5px;color:var(--ink3);font-weight:700}
+  .listhd b{color:#3b3427;font-size:11px}
+
+  .cards{display:flex;flex-direction:column;gap:6px;padding-bottom:4px}
+  .card{display:flex;align-items:center;gap:8px;padding:8px 9px;background:#fff;border:1px solid var(--line);border-radius:11px;
+    cursor:pointer;text-align:left;transition:.12s}
+  .card:hover{border-color:#d9cbb2;box-shadow:0 2px 10px rgba(60,40,10,.07);transform:translateY(-1px)}
+  .card .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 2px #fff inset}
+  .card .cc{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .card .cn{font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#2b2519}
+  .card .cm{font-size:10.5px;color:#857b69;font-weight:700}
+  .card .cb{font-size:9.5px;font-weight:800;color:#fff;padding:2px 6px;border-radius:6px;flex:0 0 auto}
+  .starb{border:0;background:none;font-size:15px;line-height:1;color:#d6ccb9;cursor:pointer;padding:0 1px;flex:0 0 auto}
+  .starb.on{color:#f59e0b}
+
+  .btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;border:1px solid var(--line);background:#fff;
+    color:var(--ink);font-size:12.5px;font-weight:800;padding:9px 10px;border-radius:11px;cursor:pointer;margin-top:8px;transition:.14s}
+  .btn:hover{background:#faf7f0;border-color:#d9cbb2}
+  .btn.primary{background:#243b53;border-color:#243b53;color:#fff}
+  .btn.primary:hover{background:#1b2d40}
+  .msg{margin:7px 1px 0;font-size:11px;color:var(--ink2);line-height:1.5;min-height:0}
+  .msg.err{color:#b91c1c}
+  .refbox{display:flex;align-items:center;gap:6px;margin-top:8px;padding:7px 9px;background:#eef6f4;border:1px solid #d3e9e3;
+    border-radius:10px;font-size:11px;font-weight:700;color:#0f5e52;line-height:1.4}
+  .refbox .rb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .refbox button{border:0;background:none;color:#0f766e;font-size:10.5px;font-weight:800;cursor:pointer;padding:0;flex:0 0 auto}
+  .nearlist{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+  .ni{display:flex;align-items:center;gap:7px;padding:7px 6px;border-radius:9px;cursor:pointer;font-size:12px}
+  .ni:hover{background:#fff;box-shadow:0 1px 6px rgba(60,40,10,.07)}
+  .ni .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .ni .nn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800;color:#2b2519}
+  .ni .nd{font-size:10.5px;color:#0f766e;font-weight:800;flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .ni .nst{border:0;background:none;font-size:13px;color:#d6ccb9;cursor:pointer;padding:0 1px;flex:0 0 auto}
+  .ni .nst.on{color:#f59e0b}
+  .empty{margin:4px 1px;font-size:11px;color:#a49a88;line-height:1.55}
+
+  /* Q&A */
+  .qa{background:#fff;border:1px solid var(--line);border-radius:11px;margin-bottom:6px;overflow:hidden}
+  .qa summary{list-style:none;cursor:pointer;padding:10px 11px;font-size:12px;font-weight:800;color:#2f2a22;
+    display:flex;gap:6px;align-items:flex-start;line-height:1.4}
+  .qa summary::-webkit-details-marker{display:none}
+  .qa summary::after{content:"＋";margin-left:auto;color:#c3b8a3;font-weight:800;flex:0 0 auto}
+  .qa[open] summary::after{content:"－"}
+  .qa[open] summary{border-bottom:1px solid #f6f1e7}
+  .qa .qb{padding:9px 11px 11px;font-size:11.5px;color:#5b5344;line-height:1.7}
+  .qa .qb p{margin:0 0 6px}
+  .qa .qb p:last-child{margin-bottom:0}
+  .qa .qb b{color:#2f2a22}
+  .qnote{margin:8px 1px 0;font-size:10.5px;color:var(--ink3);line-height:1.6}
+
+  /* recent / favorites */
+  .blk{margin-top:11px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 9px 7px}
+  .blk-h{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:#3b3427;margin-bottom:5px}
+  .blk-h button{border:0;background:none;color:var(--ink3);font-size:10px;font-weight:700;cursor:pointer;padding:0}
+  .blk-n{font-size:10px;color:var(--ink3);font-weight:800}
+  .blist{display:flex;flex-direction:column;gap:1px}
+  .bl{display:flex;align-items:center;gap:7px;padding:5px 3px;border-radius:8px;cursor:pointer;font-size:11.5px;font-weight:700;color:#3b3427}
+  .bl:hover{background:#faf7f0}
+  .bl .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .bl .bn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bl .bx{border:0;background:none;font-size:13px;color:#f59e0b;cursor:pointer;padding:0 1px;flex:0 0 auto}
+  .foot{margin:12px 1px 0;font-size:9.5px;color:#a49a88;line-height:1.65}
+
+  /* ============ map overlay ============ */
+  .topsearch{position:absolute;left:calc(var(--sbw) + 14px);right:14px;top:14px;z-index:1000;height:46px;
+    display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:0 8px 0 12px;
+    box-shadow:0 6px 22px rgba(20,25,40,.18);border:1px solid rgba(255,255,255,.8)}
+  .topsearch .ts-ic{font-size:14px;opacity:.7;flex:0 0 auto}
+  .topsearch input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:13px;padding:12px 0;color:var(--ink)}
+  .topsearch input::placeholder{color:#a9a08d}
+  .ts-btn{width:34px;height:34px;border-radius:10px;border:1px solid #eee6d7;background:#fdfbf6;font-size:15px;cursor:pointer;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;transition:.12s}
+  .ts-btn:hover{background:#f5efe2}
+  .suggest{position:absolute;left:0;right:0;top:52px;z-index:1001;background:#fff;border-radius:13px;
+    box-shadow:0 14px 34px rgba(20,25,40,.2);overflow:hidden;display:none;max-height:288px;overflow-y:auto}
+  .suggest.on{display:block}
+  .sg{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;font-size:12.5px;border-bottom:1px solid #f5f1e9}
+  .sg:last-child{border-bottom:0}
+  .sg:hover,.sg.act{background:#f4f7ff}
+  .sg .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+  .sg .sn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}
+  .sg .sc{font-size:10px;color:#8a7f6b;font-weight:700;flex:0 0 auto}
+  .sg.addr{background:#fcfaf5}
+  .sugempty{padding:11px 12px;font-size:11.5px;color:#8a7f6b}
+
+  .mapbtns{position:absolute;right:12px;top:74px;z-index:1000;display:flex;flex-direction:column;gap:7px}
+  .mapbtns button{width:42px;height:42px;border-radius:50%;border:1px solid #e7e2d6;background:#fff;cursor:pointer;
+    font-size:17px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(20,25,40,.16);transition:.12s}
+  .mapbtns button:hover{background:#fdfbf6;transform:translateY(-1px)}
+  .toast{position:absolute;left:calc(50% + var(--sbw)/2);bottom:26px;transform:translateX(-50%);z-index:1002;background:rgba(26,26,34,.92);color:#fff;
+    font-size:12px;font-weight:700;padding:9px 15px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;
+    max-width:78%;text-align:center;line-height:1.45}
+  .toast.on{opacity:1}
+  .scrim{display:none;position:absolute;inset:0;z-index:1250;background:rgba(20,20,26,.35)}
+
+  /* ============ popup ============ */
+  .leaflet-popup-content{margin:11px 13px 12px;font-family:inherit}
+  .leaflet-popup-content-wrapper{border-radius:13px;box-shadow:0 10px 28px rgba(17,24,39,.24);padding:0}
+  .leaflet-popup-tip{box-shadow:0 3px 10px rgba(17,24,39,.16)}
+  .pop{min-width:238px;max-width:286px}
+  .pop .ttl{display:flex;align-items:flex-start;gap:6px;margin-bottom:5px;padding-right:20px}
+  .pop .ttl .tn{flex:1;font-size:14px;font-weight:800;letter-spacing:-.2px;line-height:1.3;color:#191d24}
+  .pop .favb{flex:0 0 auto;border:1px solid #f3e3c3;background:#fffbeb;color:#d99a1a;font-size:13px;line-height:1;
+    padding:3px 5px;border-radius:8px;cursor:pointer}
+  .pop .favb.on{background:#fef3c7;border-color:#fcd34d;color:#b45309}
+  .pop .badges{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px}
+  .badge{font-size:10px;font-weight:800;color:#fff;padding:2px 7px;border-radius:999px;line-height:1.5}
+  .badge.ghost{background:#f3f4f6;color:#4b5563;border:1px solid var(--line)}
+  .badge.city{background:#243b53}
+  .pop .addr{font-size:11px;color:#4b5563;line-height:1.4;margin-bottom:8px;word-break:keep-all}
+  .pop .grid{display:flex;gap:5px;margin-bottom:8px}
+  .pop .cell{flex:1;background:#f9fafb;border:1px solid #f1f3f6;border-radius:8px;padding:5px 4px;text-align:center}
+  .pop .cell b{display:block;font-size:14px;font-weight:800;line-height:1.15;color:#111827}
+  .pop .cell span{font-size:9px;color:#6b7280;font-weight:700}
+  .pop .stu{font-size:11px;color:#374151;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:5px 7px;margin-bottom:8px;line-height:1.4}
+  .pop .stu b{color:#b45309}
+  .pop .bd{font-size:10px;color:#6b7280;margin:-3px 0 8px;line-height:1.45}
+  .pop .dist{font-size:11px;color:#0f766e;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:5px}
+  .pop a.kakao{display:flex;align-items:center;justify-content:center;gap:5px;background:#fee500;color:#3c1e1e;text-decoration:none;
+    font-size:11.5px;font-weight:800;padding:7px 8px;border-radius:8px}
+  .pop a.kakao:hover{filter:brightness(.96)}
+
+  /* grade breakdown */
+  .pop .gsec{border:1px solid #eef1f5;border-radius:10px;background:linear-gradient(#fbfdff,#f7fafc);overflow:hidden;margin-bottom:8px}
+  .pop .ghd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 7px;background:#f1f5f9;
+    border-bottom:1px solid #eef1f5;font-size:10px;font-weight:800;color:#334155}
+  .pop .ghd .gs{font-weight:800;color:#64748b;font-size:9.5px}
+  .pop .gwrap{max-height:168px;overflow-y:auto;overscroll-behavior:contain;padding:5px 6px 6px;-webkit-overflow-scrolling:touch}
+  .pop .ggrp + .ggrp{margin-top:6px;padding-top:5px;border-top:1px dashed #e2e8f0}
+  .pop .ggrph{display:flex;justify-content:space-between;gap:6px;font-size:9.5px;font-weight:800;color:#475569;margin:0 1px 3px}
+  .pop .ggrph span:last-child{color:#94a3b8;font-weight:800}
+  .pop .gr{display:flex;align-items:center;gap:5px;padding:1px}
+  .pop .gr .gn{flex:0 0 42px;font-size:10px;font-weight:800;color:#475569}
+  .pop .gr .gb{flex:1;height:7px;border-radius:99px;background:#eef2f7;overflow:hidden;display:flex;min-width:24px}
+  .pop .gr .gb i{display:block;height:100%}
+  .pop .gr .gb i.s{background:#3b82f6}
+  .pop .gr .gb i.i{background:#14b8a6}
+  .pop .gr .gb i.g{background:#cbd5e1}
+  .pop .gr .gv{flex:0 0 20px;text-align:right;font-size:10px;font-weight:800;color:#1e293b;font-variant-numeric:tabular-nums}
+  .pop .gr.z .gn{color:#c7ced8;font-weight:700}
+  .pop .gr.z .gv{color:#c7ced8;font-weight:700}
+  .pop .gleg{display:flex;gap:9px;align-items:center;padding:4px 7px;border-top:1px solid #eef1f5;background:#fff;
+    font-size:9px;color:#64748b;font-weight:800}
+  .pop .gleg i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:3px;vertical-align:middle}
+  .pop .gleg i.s{background:#3b82f6}
+  .pop .gleg i.i{background:#14b8a6}
+  .pop .gleg i.g{background:#cbd5e1}
+
+  /* leaflet bits */
+  .leaflet-container a.leaflet-popup-close-button{color:#9ca3af}
+  .leaflet-control-zoom{border:0!important;box-shadow:0 4px 14px rgba(20,25,40,.16)!important;border-radius:10px!important;overflow:hidden}
+  .leaflet-control-zoom a{color:#111827!important}
+  .leaflet-control-attribution{font-size:9px!important;background:rgba(255,255,255,.82)!important}
+  .leaflet-tooltip.maplbl{background:rgba(255,255,255,.95);border:1px solid #e3dccd;color:#2f2a22;font-size:10px;font-weight:800;
+    padding:2px 6px;border-radius:7px;box-shadow:0 2px 6px rgba(0,0,0,.12);white-space:nowrap}
+  .leaflet-tooltip.maplbl:before{display:none}
+  .fallback{display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;
+    font-size:13px;line-height:1.6;color:#374151;background:#f9fafb}
+  .pulse{width:16px;height:16px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 0 rgba(37,99,235,.55);animation:pulse 2.2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(37,99,235,.5)}70%{box-shadow:0 0 0 14px rgba(37,99,235,0)}100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}}
+
+  /* ============ responsive ============ */
+  @media (max-width:860px){
+    :root{--sbw:0px}
+    .mbar{display:flex}
+    #map{top:54px;left:0}
+    .sidebar{width:min(86vw,352px);transform:translateX(-102%);transition:transform .22s ease;z-index:1300;border-right:0;
+      box-shadow:8px 0 30px rgba(20,15,0,.22)}
+    .sidebar.open{transform:none}
+    .sbclose{display:block}
+    .scrim.on{display:block}
+    .topsearch{left:10px;right:10px;top:62px;height:44px;border-radius:12px}
+    .suggest{top:50px}
+    .mapbtns{top:116px;right:10px}
+    .mapbtns button{width:38px;height:38px;font-size:15px}
+    .leaflet-control-zoom{margin-bottom:14px!important}
+    .pop{min-width:212px;max-width:250px}
+    .pop .gwrap{max-height:150px}
+  }
+  @media (max-width:380px){
+    .brand h1{font-size:13px}
+    .st b{font-size:14.5px}
+  }
+
+  /* ============ 구글시트 연동 상태 ============ */
+  .sync{display:flex;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap}
+  .sync .sb{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;
+    border:1px solid var(--line);background:#fff;color:#5b5344;cursor:pointer;line-height:1.4}
+  .sync .sb i{width:6px;height:6px;border-radius:50%;background:#9ca3af;display:inline-block;flex:0 0 auto}
+  .sync .sb.live{border-color:#a7f3d0;background:#ecfdf5;color:#065f46}
+  .sync .sb.live i{background:#10b981}
+  .sync .sb.off{border-color:#fde68a;background:#fffbeb;color:#92400e}
+  .sync .sb.off i{background:#f59e0b}
+  .sync .sb.wait i{background:#60a5fa;animation:blink 1.1s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  .sync .stamp{font-size:9.5px;color:var(--ink3);font-weight:700}
+
+  /* ============ 보기 전환 (학교 / 꿈이든카드) ============ */
+  .modes{display:flex;gap:5px;margin:9px 0 0;padding:4px;background:#f4eede;border:1px solid var(--line);border-radius:12px;flex:0 0 auto}
+  .mode{flex:1;border:0;background:transparent;border-radius:9px;padding:6px 4px;font-size:11.5px;font-weight:800;color:#6b6355;cursor:pointer;line-height:1.3}
+  .mode.on{background:#fff;color:#243b53;box-shadow:0 1px 5px rgba(40,30,0,.12)}
+  .mode.on.k{color:#6d28d9}
+
+  /* 꿈이든카드 기관 카드 */
+  .card .cm .tel{color:#6d28d9;font-weight:800}
+  .kdcpop .svc{font-size:11px;color:#374151;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:5px 7px;margin-bottom:8px;line-height:1.45;word-break:keep-all}
+  .kdcpop .tel{font-size:11.5px;color:#111827;background:#f9fafb;border:1px solid #eef0f3;border-radius:8px;padding:5px 7px;margin-bottom:8px;font-weight:800}
+  .kdcpop .tel a{color:#1d4ed8;text-decoration:none}
+  .kdcpop .meta{font-size:10px;color:#6b7280;font-weight:700;margin-bottom:6px}
+  .kdcpop .warn{font-size:10.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:4px 7px;margin-bottom:6px;line-height:1.4}
+  .chip .cdot.k{background:#7c3aed}
+  .maplbl.kdc{background:#7c3aed !important}
+</style>
+</head>
+<body>
+
+<header class="mbar">
+  <button id="btnMenu" type="button" aria-label="메뉴 열기">☰</button>
+  <div class="mt">📍 군포·의왕 특수학급 · 꿈이든카드 지도</div>
+  <div class="mb">27.01.01</div>
+</header>
+
+<div id="map" aria-label="군포·의왕 특수학급 · 꿈이든카드 서비스지원기관 지도"></div>
+
+<aside class="sidebar" id="sidebar" aria-label="사이드 메뉴">
+  <div class="sb-top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🏫</div>
+      <div style="min-width:0">
+        <h1>군포·의왕 특수학급<br>꿈이든카드 지도</h1>
+        <p class="basis">[27.01.01 기준]</p>
+      </div>
+      <button class="sbclose" id="btnCloseSb" type="button" aria-label="사이드 메뉴 닫기">✕</button>
+    </div>
+    <p class="org">경기도군포의왕교육지원청 특수교육지원센터</p>
+    <div class="stats">
+      <div class="st"><b id="stSchools">–</b><span id="stL1">설치교</span></div>
+      <div class="st c2"><b id="stClasses">–</b><span id="stL2">학급</span></div>
+      <div class="st c3"><b id="stStudents">–</b><span id="stL3">학생</span></div>
+    </div>
+    <div class="sync">
+      <button class="sb wait" id="syncBtn" type="button" title="구글시트에서 최신 자료를 다시 불러옵니다">
+        <i></i><span id="syncTxt">시트 확인 중…</span>
+      </button>
+      <span class="stamp" id="syncStamp"></span>
+    </div>
+    <div class="modes" id="modeTabs" role="tablist" aria-label="보기 전환">
+      <button class="mode on" type="button" role="tab" aria-selected="true" data-mode="school">🏫 특수학급</button>
+      <button class="mode k" type="button" role="tab" aria-selected="false" data-mode="kdc">💳 꿈이든카드</button>
+    </div>
+  </div>
+
+  <nav class="menu" role="tablist" aria-label="메뉴">
+    <button class="mi on" type="button" role="tab" data-tab="search" aria-selected="true">
+      <span class="mi-ic" aria-hidden="true">🏫</span><span class="mi-tx">특수학급 검색</span><span class="mi-ar" aria-hidden="true">›</span>
+    </button>
+    <button class="mi" type="button" role="tab" data-tab="near" aria-selected="false">
+      <span class="mi-ic" aria-hidden="true">🏠</span><span class="mi-tx">우리집 주변 학교 찾기</span><span class="mi-ar" aria-hidden="true">›</span>
+    </button>
+    <button class="mi" type="button" role="tab" data-tab="qna" aria-selected="false">
+      <span class="mi-ic" aria-hidden="true">❓</span><span class="mi-tx">자주 묻는 질문 Q&amp;A</span><span class="mi-ar" aria-hidden="true">›</span>
+    </button>
+  </nav>
+
+  <div class="sb-body" id="sbBody">
+
+    <section class="view" id="view-search">
+      <div class="chips" id="levelChips"></div>
+      <div class="chips city" id="cityChips"></div>
+      <div class="field">
+        <span class="fi" aria-hidden="true">🔍</span>
+        <input id="listQ" type="search" placeholder="학교명으로 목록 좁히기" autocomplete="off" aria-label="학교명으로 목록 좁히기" />
+      </div>
+      <div class="listhd"><span><b id="listCnt">–</b> <span id="listCntSub"></span></span><span>카드를 누르면 지도로 이동</span></div>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <section class="view" id="view-near" hidden>
+      <div class="field">
+        <span class="fi" aria-hidden="true">🏠</span>
+        <input id="addr" type="search" placeholder="우리집 주소 · 아파트명" autocomplete="off" aria-label="우리집 주소 또는 아파트명" />
+        <button class="mini" id="btnAddr" type="button">검색</button>
+      </div>
+      <button class="btn primary" id="btnGeo" type="button">📍 현재 위치로 찾기</button>
+      <p class="msg" id="msg"></p>
+      <div class="refbox" id="refbox" hidden><span class="rb" id="refLabel"></span><button id="btnClearRef" type="button">해제</button></div>
+      <div class="nearlist" id="nearlist"></div>
+    </section>
+
+    <section class="view" id="view-qna" hidden>
+      <details class="qa" open>
+        <summary>특수교육대상자는 어떻게 선정·배치되나요?</summary>
+        <div class="qb"><p>보호자 동의를 받아 <b>특수교육지원센터에 진단·평가를 신청</b>하면, 센터의 진단·평가를 거쳐 <b>특수교육운영위원회 심의</b>로 선정과 배치 학교가 결정됩니다.</p><p>선정·배치 결과는 교육지원청과 센터에서 안내받을 수 있습니다.</p></div>
+      </details>
+      <details class="qa">
+        <summary>특수학급이 있는 학교로 입학·전학하려면?</summary>
+        <div class="qb"><p>특수교육대상자로 선정·배치된 학생은 <b>거주지와 학구를 기준</b>으로 특수학급 설치교에 배치됩니다. 학기 중 전출·전입 등으로 배치가 필요하면 특수교육운영위원회 심의를 거칩니다.</p><p>절차와 시기는 센터(<b>031-455-5034</b>)로 문의하세요.</p></div>
+      </details>
+      <details class="qa">
+        <summary>우리 집에서 가까운 특수학급 설치교는 어디인가요?</summary>
+        <div class="qb"><p>이 지도 <b>🏠 우리집 주변 학교 찾기</b>에서 주소나 아파트명을 검색하거나 현재 위치를 사용하면 <b>직선거리 순</b>으로 확인할 수 있습니다.</p><p>표시되는 거리는 직선거리(추정값)이며 실제 통학 경로·시간과 다릅니다. 학구(통학구역) 정보는 열람용으로 법적 효력이 없습니다.</p></div>
+      </details>
+      <details class="qa">
+        <summary>순회학급·순회교육은 무엇인가요?</summary>
+        <div class="qb"><p>특수학급이 없는 학교에 다니는 특수교육대상자를 위해 <b>순회교사가 해당 학교로 찾아가 지원</b>하는 형태입니다.</p><p>이 지도에는 순회학급이 있는 학교와 순회 배치 학생 수를 함께 표시했습니다.</p></div>
+      </details>
+      <details class="qa">
+        <summary>학급 수와 학생 수는 언제 기준인가요?</summary>
+        <div class="qb"><p><b>2027. 1. 1. 기준</b> 특수교육대상자 현황 자료입니다. 관내 특수학교 1교 + 특수학급 설치교 76교 = <b>77개교 · 151학급 · 881명</b>입니다.</p><p>학생 수는 특수교육대상자 배치 기준(특수학급 + 순회 + 일반학급 통합배치)입니다. 이 지도에 표시된 77개교 밖에 <b>센터 영아 순회 4명</b>과 <b>특수학급 없이 일반학급에만 배치된 24명(11개교·원)</b>이 있어, 센터 전체 특수교육대상자는 <b>909명</b>입니다.</p></div>
+      </details>
+      <details class="qa">
+        <summary>전공과는 무엇인가요?</summary>
+        <div class="qb"><p>고등학교 과정 이후 진로·직업교육을 이어가는 과정으로, <b>의왕정음학교 4학급</b>과 <b>군포e비즈니스고등학교 2학급</b>에 설치되어 있습니다.</p></div>
+      </details>
+      <details class="qa">
+        <summary>의왕정음학교는 어떤 학교인가요?</summary>
+        <div class="qb"><p>의왕시 벌모루길 74에 있는 관내 유일한 특수학교로, 유치부·초등과정·중학부·고등부 <b>32학급</b>에 순회 1학급, 전공과 4학급이 있습니다. 배치 인원은 <b>209명</b>입니다.</p></div>
+      </details>
+      <details class="qa">
+        <summary>지도에 표시되지 않은 학교도 있나요?</summary>
+        <div class="qb"><p>특수학급 없이 일반학급에만 배치된 <b>24명(초 6·중 5·고 7·유 3, 11개교·원)</b>은 설치교 77개교 기준에서 제외되어 지도에 표시하지 않았습니다. 센터 전체 특수교육대상자는 <b>909명</b>입니다.</p></div>
+      </details>
+      <details class="qa">
+        <summary>💳 꿈이든카드 서비스지원기관이 무엇인가요?</summary>
+        <div class="qb"><p>꿈이든카드는 장애 아동·청소년이 <b>치료·재활·방과후 활동</b> 서비스를 이용할 때 쓰는 지원카드입니다. 이 지도는 군포·의왕 지역에서 꿈이든카드를 쓸 수 있는 <b>서비스지원기관(가맹점) 38곳</b>의 위치·제공서비스·전화번호를 보여 줍니다.</p><p>위쪽 <b>💳 꿈이든카드</b> 보기로 바꾸면 기관만 지도에 표시되고, <b>군포 / 의왕 / 치료·방과후 / 학원·체육</b>으로 좌울 수 있습니다.</p></div>
+      </details>
+      <details class="qa">
+        <summary>꿈이든카드 기관 정보는 믿을 수 있나요?</summary>
+        <div class="qb"><p>기관명·제공서비스·전화번호는 <b>군포의왕교육지원청 꿈이든카드 서비스지원기관 목록</b>을 기준으로 했습니다. 기관 위치는 상호·주소로 지도에서 찾은 값이라 실제와 조금 다를 수 있고, 찾지 못한 기관은 목록에만 표시됩니다.</p><p>방문 전에 <b>전화로 운영 여부·이용 가능 서비스</b>를 확인하시길 권합니다.</p></div>
+      </details>
+      <details class="qa">
+        <summary>이 지도 자료는 어떻게 최신으로 유지되나요?</summary>
+        <div class="qb"><p>맨 위 상태 표시줄에 <b>실시간 연동</b>이 뜨면 센터 공용 구글시트에서 바로 불러온 최신 값이고, <b>내장 데이터</b>로 표시되면 시트가 비공개이거나 오프라인이라 페이지에 들어 있는 27.1.1.자 자료를 쓰고 있다는 뜻입니다.</p><p>담당 선생님이 구글시트를 고치면 새로고침할 때 지도에 반영됩니다.</p></div>
+      </details>
+      <details class="qa">
+        <summary>학생 개인정보가 들어 있나요?</summary>
+        <div class="qb"><p>이 지도와 연동 시트에는 <b>학생 이름·생년월일·장애유형 등 개인정보를 전혀 담지 않았습니다.</b> 학교별 학급 수와 학년별 인원 집계, 기관 목록만 표시합니다.</p></div>
+      </details>
+      <details class="qa">
+        <summary>특수교육지원센터 위치와 연락처는?</summary>
+        <div class="qb"><p><b>경기도군포의왕교육지원청 특수교육지원센터</b></p><p>군포시 당정초등학교 후관 1층 · <b>031-455-5034</b></p></div>
+      </details>
+      <p class="qnote">더 자세한 사항은 경기도군포의왕교육지원청 특수교육지원센터(031-455-5034)로 문의해 주세요.</p>
+    </section>
+
+    <div class="blk">
+      <div class="blk-h"><span>🕑 최근 검색</span><button id="btnClearRecent" type="button">전체 지우기</button></div>
+      <div class="blist" id="recentList"></div>
+    </div>
+
+    <div class="blk">
+      <div class="blk-h"><span>⭐ 즐겨찾기</span><span class="blk-n" id="favCount"></span></div>
+      <div class="blist" id="favList"></div>
+    </div>
+
+    <p class="foot">자료: 27.1.1.자 특수교육대상자 현황 · 꿈이든카드 서비스지원기관 목록(군포의왕 2026). 학급은 특수학교·전공과 포함 총계입니다. 학생 수는 특수교육대상자 배치 기준(통합학급 배치 포함)이며 센터 영아 순회 4명과 특수학급 미설치교 일반배치 24명은 77개교 합계에서 빠져 있습니다(센터 전체 909명). 학생 개인정보는 포함하지 않았습니다.</p>
+  </div>
+</aside>
+
+<div class="scrim" id="scrim"></div>
+
+<div class="mapwrap">
+  <div class="topsearch" id="topSearch">
+    <span class="ts-ic" aria-hidden="true">🔍</span>
+    <input id="q" type="search" placeholder="학교명 · 주소 검색 (예: 산본초, 군포시 산본로 451)" autocomplete="off" enterkeyhint="search" aria-label="학교명 또는 주소 검색" />
+    <button class="ts-btn" id="btnGeoTop" type="button" title="현재 위치" aria-label="현재 위치">📍</button>
+    <button class="ts-btn" id="btnHomeTop" type="button" title="우리집 주소" aria-label="우리집 주소">🏠</button>
+    <div class="suggest" id="suggest"></div>
+  </div>
+
+  <div class="mapbtns">
+    <button id="btnFit" type="button" title="전체 보기" aria-label="전체 보기">🗺</button>
+    <button id="btnGeoM" type="button" title="현재 위치" aria-label="현재 위치">📍</button>
+    <button id="btnHomeM" type="button" title="우리집 주소" aria-label="우리집 주소">🏠</button>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<noscript><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;font-size:14px;padding:20px;text-align:center;z-index:5000">이 지도를 보려면 브라우저에서 JavaScript를 켜 주세요.</div></noscript>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  var DATA = [{"name":"의왕정음학교","level":"특수학교","city":"의왕","lat":37.3964921984553,"lng":126.995425159965,"address":"경기도 의왕시 벌모루길 74","special":32,"itinerant":1,"major":4,"stu":209,"stu_s":206,"stu_i":3,"stu_g":0,"note":"특수학교","grades":[["유치원",[["만3세",2,1,0],["만4세",3,1,0],["만5세",1,1,0],["만6세",1,0,0]]],["초등과정",[["1학년",12,0,0],["2학년",12,0,0],["3학년",13,0,0],["4학년",12,0,0],["5학년",12,0,0],["6학년",12,0,0]]],["중학부",[["1학년",18,0,0],["2학년",18,0,0],["3학년",18,0,0]]],["고등부",[["1학년",21,0,0],["2학년",16,0,0],["3학년",21,0,0]]],["전공과",[["1년",12,0,0],["2년",2,0,0]]]],"breakdown":{"유치원":10,"초등과정":73,"중학부":54,"고등부":58,"전공과":14},"kind":"school"},{"name":"군포초등학교 병설유치원","level":"유치원","city":"군포","lat":37.348389,"lng":126.942539,"address":"경기도 군포시 군포로 463","special":1,"itinerant":0,"major":0,"stu":5,"stu_s":5,"stu_i":0,"stu_g":0,"note":"병설유치원","grades":[[null,[["만5세",5,0,0]]]],"kind":"school"},{"name":"산본초등학교 병설유치원","level":"유치원","city":"군포","lat":37.369,"lng":126.934875,"address":"경기도 군포시 산본로386번길 60","special":1,"itinerant":0,"major":0,"stu":4,"stu_s":4,"stu_i":0,"stu_g":0,"note":"병설유치원","grades":[[null,[["만4세",1,0,0],["만5세",3,0,0]]]],"kind":"school"},{"name":"송안초등학교 병설유치원","level":"유치원","city":"군포","lat":37.31792,"lng":126.921578,"address":"경기도 군포시 송부로 73번길 7","special":1,"itinerant":0,"major":0,"stu":3,"stu_s":3,"stu_i":0,"stu_g":0,"note":"병설유치원","grades":[[null,[["만3세",1,0,0],["만5세",2,0,0]]]],"kind":"school"},{"name":"숲속해뜰유치원","level":"유치원","city":"군포","lat":37.3234163260799,"lng":126.940116497189,"address":"경기도 군포시 번영로 12","special":1,"itinerant":0,"major":0,"stu":5,"stu_s":5,"stu_i":0,"stu_g":0,"note":"단설유치원","grades":[[null,[["만3세",2,0,0],["만4세",2,0,0],["만5세",1,0,0]]]],"kind":"school"},{"name":"덕장초등학교 병설유치원","level":"유치원","city":"의왕","lat":37.392371,"lng":126.997482,"address":"경기도 의왕시 덕장로 33","special":1,"itinerant":0,"major":0,"stu":4,"stu_s":4,"stu_i":0,"stu_g":0,"note":"26.3.1. 신설","grades":[[null,[["만3세",1,0,0],["만5세",3,0,0]]]],"kind":"school"},{"name":"백운초등학교 병설유치원","level":"유치원","city":"의왕","lat":37.38619,"lng":126.975124,"address":"경기도 의왕시 백운초등길 4","special":1,"itinerant":0,"major":0,"stu":4,"stu_s":4,"stu_i":0,"stu_g":0,"note":"병설유치원","grades":[[null,[["만3세",2,0,0],["만5세",2,0,0]]]],"kind":"school"},{"name":"의왕부곡초등학교 병설유치원","level":"유치원","city":"의왕","lat":37.316544,"lng":126.950398,"address":"경기도 의왕시 철도박물관로 143","special":1,"itinerant":0,"major":0,"stu":3,"stu_s":3,"stu_i":0,"stu_g":0,"note":"병설유치원","grades":[[null,[["만3세",1,0,0],["만5세",2,0,0]]]],"kind":"school"},{"name":"포일사과나무유치원","level":"유치원","city":"의왕","lat":37.4004094,"lng":126.98799189999998,"address":"경기도 의왕시 포일동 이미로 16","special":2,"itinerant":0,"major":0,"stu":6,"stu_s":6,"stu_i":0,"stu_g":0,"note":"단설유치원","grades":[[null,[["만3세",1,0,0],["만4세",1,0,0],["만5세",4,0,0]]]],"kind":"school"},{"name":"포일초등학교 병설유치원","level":"유치원","city":"의왕","lat":37.399846,"lng":126.985902,"address":"경기도 의왕시 포일세거리로 51","special":1,"itinerant":0,"major":0,"stu":2,"stu_s":2,"stu_i":0,"stu_g":0,"note":"병설유치원","grades":[[null,[["만4세",1,0,0],["만5세",1,0,0]]]],"kind":"school"},{"name":"곡란초등학교","level":"초등학교","city":"군포","lat":37.3741131,"lng":126.9337848,"address":"경기도 군포시 곡란로 24-42","special":1,"itinerant":0,"major":0,"stu":7,"stu_s":7,"stu_i":0,"stu_g":0,"note":"","grades":[[null,[["1학년",2,0,0],["2학년",1,0,0],["3학년",1,0,0],["5학년",3,0,0]]]],"kind":"school"},{"name":"관모초등학교","level":"초등학교","city":"군포","lat":37.3759868,"lng":126.93821799999999,"address":"경기도 군포시 산본동 곡란로8번길 35-22","special":2,"itinerant":0,"major":0,"stu":15,"stu_s":13,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["1학년",1,0,0],["2학년",2,0,1],["3학년",1,0,0],["4학년",5,0,0],["5학년",3,0,0],["6학년",1,0,1]]]],"kind":"school"},{"name":"광정초등학교","level":"초등학교","city":"군포","lat":37.3658322,"lng":126.93061270000001,"address":"경기도 군포시 산본로386번길 5-20","special":2,"itinerant":0,"major":0,"stu":9,"stu_s":8,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["1학년",1,0,0],["2학년",2,0,0],["3학년",1,0,0],["4학년",2,0,0],["5학년",1,0,0],["6학년",1,0,1]]]],"kind":"school"},{"name":"군포대야초등학교","level":"초등학교","city":"군포","lat":37.328992299999996,"lng":126.91504690000001,"address":"경기도 군포시 대야2로 148","special":1,"itinerant":0,"major":0,"stu":3,"stu_s":2,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["3학년",1,0,0],["5학년",1,0,0],["6학년",0,0,1]]]],"kind":"school"},{"name":"군포신기초등학교","level":"초등학교","city":"군포","lat":37.3382729,"lng":126.93275310000001,"address":"경기도 군포시 삼성로28번길 3","special":1,"itinerant":0,"major":0,"stu":8,"stu_s":7,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["1학년",2,0,0],["2학년",1,0,0],["3학년",2,0,0],["4학년",1,0,0],["5학년",1,0,1]]]],"kind":"school"},{"name":"군포양정초등학교","level":"초등학교","city":"군포","lat":37.3592887,"lng":126.94060660000001,"address":"경기도 군포시 오금로 131","special":2,"itinerant":0,"major":0,"stu":8,"stu_s":8,"stu_i":0,"stu_g":0,"note":"","grades":[[null,[["2학년",2,0,0],["3학년",4,0,0],["4학년",1,0,0],["5학년",1,0,0]]]],"kind":"school"},{"name":"군포옥천초등학교","level":"초등학교","city":"군포","lat":37.343635299999995,"lng":126.9451581,"address":"경기도 군포시 용호2로54번길 12","special":1,"itinerant":0,"major":0,"stu":3,"stu_s":3,"stu_i":0,"stu_g":0,"note":"","grades":[[null,[["2학년",1,0,0],["4학년",2,0,0]]]],"kind":"school"},{"name":"군포초등학교","level":"초등학교","city":"군포","lat":37.348089099999996,"lng":126.942279,"address":"경기도 군포시 군포로 463","special":2,"itinerant":0,"major":0,"stu":16,"stu_s":14,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["1학년",2,0,0],["2학년",5,0,1],["3학년",2,0,0],["4학년",1,0,0],["5학년",3,0,1],["6학년",1,0,0]]]],"kind":"school"},{"name":"군포화산초등학교","level":"초등학교","city":"군포","lat":37.3531434,"lng":126.9342576,"address":"경기도 군포시 오금로 48","special":2,"itinerant":0,"major":0,"stu":7,"stu_s":7,"stu_i":0,"stu_g":0,"note":"","grades":[[null,[["2학년",2,0,0],["3학년",3,0,0],["5학년",1,0,0],["6학년",1,0,0]]]],"kind":"school"},{"name":"금정초등학교","level":"초등학교","city":"군포","lat":37.366772,"lng":126.94087499999999,"address":"경기도 군포시 금정로 40","special":2,"itinerant":0,"major":0,"stu":13,"stu_s":11,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["1학년",1,0,2],["2학년",3,0,0],["3학년",1,0,0],["4학년",3,0,0],["5학년",1,0,0],["6학년",2,0,0]]]],"kind":"school"},{"name":"능내초등학교","level":"초등학교","city":"군포","lat":37.355005299999995,"lng":126.92091049999999,"address":"경기도 군포시 수리산로 37","special":1,"itinerant":0,"major":0,"stu":9,"stu_s":6,"stu_i":0,"stu_g":3,"note":"","grades":[[null,[["1학년",1,0,0],["2학년",0,0,1],["5학년",1,0,1],["6학년",4,0,1]]]],"kind":"school"},{"name":"당동초등학교","level":"초등학교","city":"군포","lat":37.345895299999995,"lng":126.9394459,"address":"경기도 군포시 용호1로 34","special":2,"itinerant":0,"major":0,"stu":14,"stu_s":12,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["2학년",2,0,1],["3학년",3,0,0],["4학년",3,0,0],["5학년",3,0,0],["6학년",1,0,1]]]],"kind":"school"},{"name":"당정초등학교","level":"초등학교","city":"군포","lat":37.3464846,"lng":126.95475300000001,"address":"경기도 군포시 고산로151번길 26-24","special":2,"itinerant":0,"major":0,"stu":15,"stu_s":11,"stu_i":0,"stu_g":4,"note":"","grades":[[null,[["1학년",3,0,1],["2학년",2,0,1],["3학년",1,0,0],["4학년",2,0,1],["5학년",2,0,0],["6학년",1,0,1]]]],"kind":"school"},{"name":"도장초등학교","level":"초등학교","city":"군포","lat":37.3485966,"lng":126.92372990000001,"address":"경기도 군포시 번영로 371","special":1,"itinerant":0,"major":0,"stu":3,"stu_s":3,"stu_i":0,"stu_g":0,"note":"","grades":[[null,[["1학년",1,0,0],["3학년",1,0,0],["4학년",1,0,0]]]],"kind":"school"},{"name":"둔대초등학교","level":"초등학교","city":"군포","lat":37.3268962,"lng":126.91112170000001,"address":"경기도 군포시 호수로 305-14","special":1,"itinerant":0,"major":0,"stu":3,"stu_s":1,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["4학년",0,0,1],["6학년",1,0,1]]]],"kind":"school"},{"name":"둔전초등학교","level":"초등학교","city":"군포","lat":37.3614014,"lng":126.9243861,"address":"경기도 군포시 고산로 542","special":2,"itinerant":0,"major":0,"stu":12,"stu_s":9,"stu_i":0,"stu_g":3,"note":"","grades":[[null,[["1학년",2,0,1],["2학년",1,0,1],["3학년",1,0,1],["5학년",2,0,0],["6학년",3,0,0]]]],"kind":"school"},{"name":"부곡중앙초등학교","level":"초등학교","city":"군포","lat":37.322874899999995,"lng":126.9410355,"address":"경기도 군포시 송부로273번길 7","special":2,"itinerant":0,"major":0,"stu":18,"stu_s":13,"stu_i":0,"stu_g":5,"note":"","grades":[[null,[["1학년",2,0,1],["2학년",2,0,0],["3학년",1,0,0],["4학년",3,0,3],["5학년",3,0,1],["6학년",2,0,0]]]],"kind":"school"},{"name":"산본초등학교","level":"초등학교","city":"군포","lat":37.3686998,"lng":126.934615,"address":"경기도 군포시 산본로386번길 60","special":2,"itinerant":0,"major":0,"stu":11,"stu_s":8,"stu_i":0,"stu_g":3,"note":"26.5.1.자 증설","grades":[[null,[["1학년",1,0,0],["2학년",1,0,1],["3학년",1,0,0],["5학년",3,0,0],["6학년",2,0,2]]]],"kind":"school"},{"name":"송안초등학교","level":"초등학교","city":"군포","lat":37.31762,"lng":126.92131839999998,"address":"경기도 군포시 송부로 73번길 7","special":2,"itinerant":0,"major":0,"stu":17,"stu_s":12,"stu_i":0,"stu_g":5,"note":"","grades":[[null,[["1학년",2,0,0],["2학년",1,0,2],["3학년",5,0,1],["4학년",2,0,2],["6학년",2,0,0]]]],"kind":"school"},{"name":"수리초등학교","level":"초등학교","city":"군포","lat":37.360364499999996,"lng":126.91806450000001,"address":"경기도 군포시 수리산로 125","special":1,"itinerant":0,"major":0,"stu":3,"stu_s":3,"stu_i":0,"stu_g":0,"note":"","grades":[[null,[["3학년",2,0,0],["5학년",1,0,0]]]],"kind":"school"},{"name":"신흥초등학교","level":"초등학교","city":"군포","lat":37.3560596,"lng":126.92673040000001,"address":"경기도 군포시 고산로 470","special":2,"itinerant":0,"major":0,"stu":9,"stu_s":8,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["1학년",3,0,0],["2학년",1,0,0],["3학년",0,0,1],["4학년",2,0,0],["5학년",2,0,0]]]],"kind":"school"},{"name":"오금초등학교","level":"초등학교","city":"군포","lat":37.347910299999995,"lng":126.92599500000001,"address":"경기도 군포시 번영로 366","special":2,"itinerant":0,"major":0,"stu":9,"stu_s":7,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["1학년",3,0,0],["2학년",0,0,1],["3학년",2,0,0],["5학년",2,0,0],["6학년",0,0,1]]]],"kind":"school"},{"name":"용호초등학교","level":"초등학교","city":"군포","lat":37.3421665,"lng":126.9407753,"address":"경기도 군포시 용호2로 12","special":1,"itinerant":0,"major":0,"stu":5,"stu_s":5,"stu_i":0,"stu_g":0,"note":"","grades":[[null,[["2학년",2,0,0],["5학년",1,0,0],["6학년",2,0,0]]]],"kind":"school"},{"name":"태을초등학교","level":"초등학교","city":"군포","lat":37.371954099999996,"lng":126.92641169999999,"address":"경기도 군포시 산본로 451-49","special":1,"itinerant":0,"major":0,"stu":8,"stu_s":4,"stu_i":0,"stu_g":4,"note":"","grades":[[null,[["3학년",1,0,0],["4학년",0,0,1],["5학년",2,0,1],["6학년",1,0,2]]]],"kind":"school"},{"name":"한얼초등학교","level":"초등학교","city":"군포","lat":37.365944899999995,"lng":126.9357751,"address":"경기도 군포시 산본천로 136","special":1,"itinerant":0,"major":0,"stu":4,"stu_s":3,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["1학년",1,0,0],["3학년",2,0,0],["4학년",0,0,1]]]],"kind":"school"},{"name":"흥진초등학교","level":"초등학교","city":"군포","lat":37.3536753,"lng":126.928503,"address":"경기도 군포시 오금로 15-40","special":1,"itinerant":0,"major":0,"stu":5,"stu_s":4,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["3학년",1,0,0],["5학년",1,0,0],["6학년",2,0,1]]]],"kind":"school"},{"name":"갈뫼초등학교","level":"초등학교","city":"의왕","lat":37.3766059,"lng":126.9722917,"address":"경기도 의왕시 갈미로 27","special":1,"itinerant":0,"major":0,"stu":4,"stu_s":4,"stu_i":0,"stu_g":0,"note":"","grades":[[null,[["2학년",1,0,0],["3학년",2,0,0],["4학년",1,0,0]]]],"kind":"school"},{"name":"고천초등학교","level":"초등학교","city":"의왕","lat":37.3486347,"lng":126.9753516,"address":"경기도 의왕시 효행로 10","special":1,"itinerant":0,"major":0,"stu":6,"stu_s":4,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["3학년",1,0,1],["4학년",2,0,0],["5학년",1,0,0],["6학년",0,0,1]]]],"kind":"school"},{"name":"내동초등학교","level":"초등학교","city":"의왕","lat":37.3893238,"lng":126.9799485,"address":"경기도 의왕시 내손로 101","special":1,"itinerant":0,"major":0,"stu":9,"stu_s":6,"stu_i":0,"stu_g":3,"note":"","grades":[[null,[["1학년",2,0,0],["3학년",0,0,1],["4학년",2,0,0],["5학년",1,0,2],["6학년",1,0,0]]]],"kind":"school"},{"name":"내손초등학교","level":"초등학교","city":"의왕","lat":37.3885985,"lng":126.98192259999999,"address":"경기도 의왕시 내손순환로 175","special":2,"itinerant":0,"major":0,"stu":10,"stu_s":9,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["1학년",2,0,0],["2학년",1,0,1],["3학년",1,0,0],["4학년",2,0,0],["6학년",3,0,0]]]],"kind":"school"},{"name":"덕장초등학교","level":"초등학교","city":"의왕","lat":37.3920708,"lng":126.9972219,"address":"경기도 의왕시 덕장로 33","special":2,"itinerant":0,"major":0,"stu":16,"stu_s":14,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["1학년",3,0,0],["2학년",4,0,1],["3학년",0,0,1],["4학년",3,0,0],["5학년",1,0,0],["6학년",3,0,0]]]],"kind":"school"},{"name":"백운초등학교","level":"초등학교","city":"의왕","lat":37.3858902,"lng":126.9748638,"address":"경기도 의왕시 백운초등길 4","special":2,"itinerant":0,"major":0,"stu":14,"stu_s":11,"stu_i":0,"stu_g":3,"note":"","grades":[[null,[["2학년",2,0,0],["3학년",1,0,1],["4학년",1,0,0],["5학년",4,0,1],["6학년",3,0,1]]]],"kind":"school"},{"name":"백운호수초등학교","level":"초등학교","city":"의왕","lat":37.3704567,"lng":127.00699599999999,"address":"경기도 의왕시 학의동 백운중앙로 67","special":1,"itinerant":0,"major":0,"stu":6,"stu_s":5,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["1학년",1,0,1],["3학년",2,0,0],["4학년",1,0,0],["5학년",1,0,0]]]],"kind":"school"},{"name":"오전초등학교","level":"초등학교","city":"의왕","lat":37.3546161,"lng":126.97239269999999,"address":"경기도 의왕시 찬우물길 49","special":1,"itinerant":1,"major":0,"stu":9,"stu_s":5,"stu_i":4,"stu_g":0,"note":"","grades":[[null,[["2학년",0,2,0],["4학년",2,2,0],["6학년",3,0,0]]]],"kind":"school"},{"name":"왕곡초등학교","level":"초등학교","city":"의왕","lat":37.3452224,"lng":126.98043840000001,"address":"경기도 의왕시 왕곡로 58","special":1,"itinerant":0,"major":0,"stu":8,"stu_s":8,"stu_i":0,"stu_g":0,"note":"","grades":[[null,[["2학년",3,0,0],["3학년",2,0,0],["4학년",1,0,0],["5학년",1,0,0],["6학년",1,0,0]]]],"kind":"school"},{"name":"의왕덕성초등학교","level":"초등학교","city":"의왕","lat":37.32138390000001,"lng":126.95822820000001,"address":"경기도 의왕시 덕영대로 123","special":2,"itinerant":0,"major":0,"stu":11,"stu_s":9,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["1학년",3,0,0],["2학년",4,0,0],["3학년",1,0,0],["4학년",1,0,1],["6학년",0,0,1]]]],"kind":"school"},{"name":"의왕부곡초등학교","level":"초등학교","city":"의왕","lat":37.316243899999996,"lng":126.95013789999997,"address":"경기도 의왕시 철도박물관로 143","special":2,"itinerant":1,"major":0,"stu":14,"stu_s":11,"stu_i":1,"stu_g":2,"note":"","grades":[[null,[["1학년",1,0,0],["2학년",3,1,1],["3학년",2,0,0],["4학년",2,0,0],["5학년",2,0,1],["6학년",1,0,0]]]],"kind":"school"},{"name":"의왕초등학교","level":"초등학교","city":"의왕","lat":37.3637843,"lng":126.96803329999999,"address":"경기도 의왕시 모락로 56","special":2,"itinerant":0,"major":0,"stu":11,"stu_s":8,"stu_i":0,"stu_g":3,"note":"","grades":[[null,[["1학년",1,0,0],["2학년",1,0,0],["3학년",2,0,1],["4학년",2,0,0],["5학년",1,0,2],["6학년",1,0,0]]]],"kind":"school"},{"name":"의왕푸른초등학교","level":"초등학교","city":"의왕","lat":37.3461934820004,"lng":126.969251126468,"address":"경기도 의왕시 시청1로 7","special":1,"itinerant":0,"major":0,"stu":5,"stu_s":3,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["1학년",1,0,1],["2학년",0,0,1],["4학년",1,0,0],["6학년",1,0,0]]]],"kind":"school"},{"name":"포일초등학교","level":"초등학교","city":"의왕","lat":37.399546099999995,"lng":126.9856416,"address":"경기도 의왕시 포일세거리로 51","special":2,"itinerant":0,"major":0,"stu":13,"stu_s":11,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["1학년",1,0,0],["2학년",4,0,0],["3학년",2,0,0],["5학년",0,0,1],["6학년",4,0,1]]]],"kind":"school"},{"name":"곡란중학교","level":"중학교","city":"군포","lat":37.3725021,"lng":126.929563,"address":"경기도 군포시 곡란로 95","special":1,"itinerant":0,"major":0,"stu":5,"stu_s":5,"stu_i":0,"stu_g":0,"note":"","grades":[[null,[["1학년",1,0,0],["2학년",3,0,0],["3학년",1,0,0]]]],"kind":"school"},{"name":"군포중학교","level":"중학교","city":"군포","lat":37.3575139,"lng":126.94471270000001,"address":"경기도 군포시 금당로124번길 19","special":2,"itinerant":2,"major":0,"stu":21,"stu_s":14,"stu_i":7,"stu_g":0,"note":"","grades":[[null,[["1학년",3,1,0],["2학년",4,2,0],["3학년",7,4,0]]]],"kind":"school"},{"name":"금정중학교","level":"중학교","city":"군포","lat":37.356822099999995,"lng":126.9389386,"address":"경기도 군포시 오금로 114","special":1,"itinerant":0,"major":0,"stu":8,"stu_s":7,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["1학년",3,0,1],["2학년",1,0,0],["3학년",3,0,0]]]],"kind":"school"},{"name":"당동중학교","level":"중학교","city":"군포","lat":37.3450815,"lng":126.93705929999999,"address":"경기도 군포시 용호1로21번길 12","special":1,"itinerant":0,"major":0,"stu":13,"stu_s":8,"stu_i":0,"stu_g":5,"note":"","grades":[[null,[["1학년",2,0,3],["2학년",3,0,1],["3학년",3,0,1]]]],"kind":"school"},{"name":"당정중학교","level":"중학교","city":"군포","lat":37.348510399999995,"lng":126.9588122,"address":"경기도 군포시 이당로 152","special":1,"itinerant":0,"major":0,"stu":5,"stu_s":2,"stu_i":0,"stu_g":3,"note":"","grades":[[null,[["2학년",2,0,1],["3학년",0,0,2]]]],"kind":"school"},{"name":"도장중학교","level":"중학교","city":"군포","lat":37.3555542,"lng":126.92683509999999,"address":"경기도 군포시 고산로 460","special":2,"itinerant":0,"major":0,"stu":15,"stu_s":14,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["1학년",5,0,1],["2학년",7,0,0],["3학년",2,0,0]]]],"kind":"school"},{"name":"부곡중앙중학교","level":"중학교","city":"군포","lat":37.323474499999996,"lng":126.93876399999999,"address":"경기도 군포시 송부로 241","special":1,"itinerant":0,"major":0,"stu":10,"stu_s":7,"stu_i":0,"stu_g":3,"note":"","grades":[[null,[["1학년",3,0,2],["2학년",3,0,1],["3학년",1,0,0]]]],"kind":"school"},{"name":"수리중학교","level":"중학교","city":"군포","lat":37.3611015,"lng":126.91877679999999,"address":"경기도 군포시 수리산로 139","special":1,"itinerant":0,"major":0,"stu":7,"stu_s":5,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["1학년",2,0,1],["2학년",2,0,0],["3학년",1,0,1]]]],"kind":"school"},{"name":"용호중학교","level":"중학교","city":"군포","lat":37.342756,"lng":126.94445100000002,"address":"경기도 군포시 용호2로54번길 14","special":1,"itinerant":0,"major":0,"stu":9,"stu_s":8,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["1학년",4,0,1],["2학년",1,0,0],["3학년",3,0,0]]]],"kind":"school"},{"name":"흥진중학교","level":"중학교","city":"군포","lat":37.3529279,"lng":126.928586,"address":"경기도 군포시 오금로 15-35","special":1,"itinerant":0,"major":0,"stu":8,"stu_s":8,"stu_i":0,"stu_g":0,"note":"","grades":[[null,[["1학년",4,0,0],["2학년",1,0,0],["3학년",3,0,0]]]],"kind":"school"},{"name":"갈뫼중학교","level":"중학교","city":"의왕","lat":37.3772556,"lng":126.97480730000001,"address":"경기도 의왕시 내손동 갈미로 61","special":1,"itinerant":0,"major":0,"stu":5,"stu_s":5,"stu_i":0,"stu_g":0,"note":"","grades":[[null,[["1학년",1,0,0],["3학년",4,0,0]]]],"kind":"school"},{"name":"내손중학교","level":"중학교","city":"의왕","lat":37.3849699,"lng":126.9781121,"address":"경기도 의왕시 내손동 846-2","special":1,"itinerant":0,"major":0,"stu":8,"stu_s":6,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["1학년",3,0,1],["2학년",3,0,1]]]],"kind":"school"},{"name":"덕장중학교","level":"중학교","city":"의왕","lat":37.393026299999995,"lng":126.99832970000001,"address":"경기도 의왕시 덕장로 55","special":1,"itinerant":0,"major":0,"stu":11,"stu_s":8,"stu_i":0,"stu_g":3,"note":"","grades":[[null,[["1학년",5,0,2],["2학년",2,0,1],["3학년",1,0,0]]]],"kind":"school"},{"name":"모락중학교","level":"중학교","city":"의왕","lat":37.3680506,"lng":126.96769019999999,"address":"경기도 의왕시 모락로 110","special":1,"itinerant":0,"major":0,"stu":2,"stu_s":1,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["1학년",1,0,1]]]],"kind":"school"},{"name":"백운중학교","level":"중학교","city":"의왕","lat":37.390556499999995,"lng":126.9902233,"address":"경기도 의왕시 포일동 177-5","special":1,"itinerant":0,"major":0,"stu":6,"stu_s":4,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["2학년",3,0,1],["3학년",1,0,1]]]],"kind":"school"},{"name":"백운호수중학교","level":"중학교","city":"의왕","lat":37.370727099999996,"lng":127.0063792,"address":"경기도 의왕시 백운중앙로 61","special":1,"itinerant":0,"major":0,"stu":1,"stu_s":1,"stu_i":0,"stu_g":0,"note":"26.3.1.신설","grades":[[null,[["1학년",1,0,0]]]],"kind":"school"},{"name":"의왕부곡중학교","level":"중학교","city":"의왕","lat":37.3143901,"lng":126.95675960000001,"address":"경기도 의왕시 부곡중학길 61","special":2,"itinerant":0,"major":0,"stu":11,"stu_s":11,"stu_i":0,"stu_g":0,"note":"","grades":[[null,[["1학년",2,0,0],["2학년",4,0,0],["3학년",5,0,0]]]],"kind":"school"},{"name":"의왕중학교","level":"중학교","city":"의왕","lat":37.3515922,"lng":126.97511719999999,"address":"경기도 의왕시 등칙골길 28","special":1,"itinerant":0,"major":0,"stu":4,"stu_s":4,"stu_i":0,"stu_g":0,"note":"","grades":[[null,[["1학년",1,0,0],["2학년",3,0,0]]]],"kind":"school"},{"name":"군포e비즈니스고등학교","level":"고등학교","city":"군포","lat":37.3627253,"lng":126.91898099999999,"address":"경기도 군포시 수리산로 153","special":2,"itinerant":2,"major":2,"stu":36,"stu_s":27,"stu_i":7,"stu_g":2,"note":"","grades":[["고등부",[["1학년",6,1,2],["2학년",7,0,0],["3학년",4,6,0]]],["전공과",[["1년",7,0,0],["2년",3,0,0]]]],"breakdown":{"고등부":26,"전공과":10},"kind":"school"},{"name":"군포중앙고등학교","level":"고등학교","city":"군포","lat":37.3237338,"lng":126.93714329999999,"address":"경기도 군포시 부곡동 송부로 239","special":1,"itinerant":0,"major":0,"stu":7,"stu_s":5,"stu_i":0,"stu_g":2,"note":"","grades":[[null,[["1학년",3,0,2],["2학년",1,0,0],["3학년",1,0,0]]]],"kind":"school"},{"name":"산본고등학교","level":"고등학교","city":"군포","lat":37.370519,"lng":126.92579819999999,"address":"경기도 군포시 산본로 451-12","special":1,"itinerant":0,"major":0,"stu":8,"stu_s":7,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["1학년",1,0,0],["2학년",3,0,0],["3학년",3,0,1]]]],"kind":"school"},{"name":"용호고등학교","level":"고등학교","city":"군포","lat":37.341869599999995,"lng":126.9393745,"address":"경기도 군포시 용호2로 10","special":2,"itinerant":0,"major":0,"stu":15,"stu_s":14,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["1학년",4,0,0],["2학년",7,0,1],["3학년",3,0,0]]]],"kind":"school"},{"name":"흥진고등학교","level":"고등학교","city":"군포","lat":37.3523101,"lng":126.929147,"address":"경기도 군포시 오금로 15-17","special":2,"itinerant":0,"major":0,"stu":17,"stu_s":13,"stu_i":0,"stu_g":4,"note":"","grades":[[null,[["1학년",8,0,2],["2학년",4,0,2],["3학년",1,0,0]]]],"kind":"school"},{"name":"내손고등학교","level":"고등학교","city":"의왕","lat":37.38527,"lng":126.978372,"address":"경기도 의왕시 내손동 846-2","special":1,"itinerant":0,"major":0,"stu":1,"stu_s":1,"stu_i":0,"stu_g":0,"note":"26.3.1.자 신설","grades":[[null,[["1학년",1,0,0]]]],"kind":"school"},{"name":"모락고등학교","level":"고등학교","city":"의왕","lat":37.3695148,"lng":126.9670005,"address":"경기도 의왕시 모락로 134","special":2,"itinerant":0,"major":0,"stu":16,"stu_s":15,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["1학년",6,0,0],["2학년",5,0,0],["3학년",4,0,1]]]],"kind":"school"},{"name":"백운고등학교","level":"고등학교","city":"의왕","lat":37.386334,"lng":126.98608349999999,"address":"경기도 의왕시 내손순환로 136","special":1,"itinerant":0,"major":0,"stu":8,"stu_s":5,"stu_i":0,"stu_g":3,"note":"","grades":[[null,[["1학년",2,0,2],["2학년",2,0,0],["3학년",1,0,1]]]],"kind":"school"},{"name":"의왕고등학교","level":"고등학교","city":"의왕","lat":37.322369099999996,"lng":126.95850000000002,"address":"경기도 의왕시 덕영대로 115","special":2,"itinerant":0,"major":0,"stu":9,"stu_s":8,"stu_i":0,"stu_g":1,"note":"","grades":[[null,[["1학년",5,0,0],["2학년",1,0,1],["3학년",2,0,0]]]],"kind":"school"}];
+
+  var KDC = [{"kind":"kdc","name":"군포시송부종합사회복지관","city":"군포","sector":"치료·방과후","svc":"언어치료,미술치료, 놀이치료","biz":"비영리","tel":"070-7775-6469","address":"경기 군포시 번영로 10","lat":37.3231585774286,"lng":126.94001143685378,"src":"Sheet5","note":""},{"kind":"kdc","name":"군포시장애인종합복지관","city":"군포","sector":"치료·방과후","svc":"언어·미술·인지·음악·작업·감각통합치료 여가프로그램","biz":"비영리","tel":"031-8068-8861","address":"경기도 군포시 금정동 청백리길 18","lat":37.3624949,"lng":126.9332734,"src":"Sheet5","note":""},{"kind":"kdc","name":"군포시주몽종합사회복지관","city":"군포","sector":"치료·방과후","svc":"언어·인지·놀이·심리운동·감각통합치료","biz":"비영리","tel":"070-8633-6910","address":"경기도 군포시 광정로 122","lat":37.3632377,"lng":126.92807289999999,"src":"Sheet5","note":""},{"kind":"kdc","name":"그린아동발달센터","city":"군포","sector":"치료·방과후","svc":"언어·놀이·미술·인지·감각통합치료","biz":"영리","tel":"031-397-7456","address":"경기 군포시 광정로 80","lat":37.360293277689316,"lng":126.92955745798893,"src":"Sheet5","note":""},{"kind":"kdc","name":"늘푸른주간보호센터","city":"군포","sector":"치료·방과후","svc":"주간보호 서비스","biz":"비영리","tel":"031-393-3833","address":"경기 군포시 산본로 394","lat":37.365012981023,"lng":126.929766402014,"src":"Sheet5","note":""},{"kind":"kdc","name":"빛 사회적협동조합","city":"군포","sector":"치료·방과후","svc":"음악재활, 악기교육","biz":"비영리","tel":"031-362-7663","address":"경기 군포시 송부로291번안길 7","lat":37.3217839137141,"lng":126.944339253775,"src":"Sheet1만","note":"Sheet5에는 없음(중복·운영 확인 필요)"},{"kind":"kdc","name":"산본공감아동발달센터","city":"군포","sector":"치료·방과후","svc":"놀이치료.미술치료.음악치료.언어치료. 인지학습치료.감각통합치료","biz":"영리","tel":"031-394-1223","address":"군포시 산본동 1060번지 301호 산본타운 군포시 경기도 KR","lat":37.3721412,"lng":126.9352426,"src":"Sheet5","note":""},{"kind":"kdc","name":"산본아동발달센터","city":"군포","sector":"치료·방과후","svc":"언어치료, 인지치료, 미술치료, 놀이치료","biz":"영리","tel":"031-399-0203","address":"경기 군포시 광정로 70","lat":37.35946,"lng":126.93021,"src":"Sheet5","note":""},{"kind":"kdc","name":"샤론아동발달센터","city":"군포","sector":"치료·방과후","svc":"놀이·심리·미술·언어치료","biz":"영리","tel":"031-477-1077","address":"경기도 군포시 금정동 724-4","lat":37.36459,"lng":126.9417,"src":"Sheet5","note":"지도 표기명: 샤론심리상담연구소"},{"kind":"kdc","name":"솔복지센터","city":"군포","sector":"치료·방과후","svc":"언어·음악·미술·놀이·행동·감각통합치료 주간보호서비스","biz":"비영리","tel":"031-458-3004","address":"경기도 군포시 산본동 1036","lat":37.3672077,"lng":126.9383364,"src":"Sheet5","note":""},{"kind":"kdc","name":"송정우리 주간방과후 활동센터","city":"군포","sector":"치료·방과후","svc":"특수체육,행동재활,인지.음악재활","biz":"영리","tel":"070-4571-7428","address":"경기 군포시 송부로 36","lat":37.3156085439503,"lng":126.918460043562,"src":"Sheet5","note":""},{"kind":"kdc","name":"아이공간 군포산본점","city":"군포","sector":"치료·방과후","svc":"놀이치료·특수체육","biz":"영리","tel":"031-396-5009","address":"경기 군포시 번영로 515","lat":37.35908,"lng":126.93371,"src":"Sheet5","note":""},{"kind":"kdc","name":"아이라라아동발달연구센터","city":"군포","sector":"치료·방과후","svc":"언어·놀이·감각통합·인지치료","biz":"영리","tel":"031-394-5279","address":"경기도 군포시 산본동 1142-1","lat":37.35902,"lng":126.93368,"src":"Sheet5","note":"지도 표기명: 아이라라발달센터"},{"kind":"kdc","name":"오름아동발달센터","city":"군포","sector":"치료·방과후","svc":"언어치료, 놀이치료, 감각통합치료, 인지치료","biz":"영리","tel":"031-395-5601","address":"경기 군포시 광정로 78","lat":37.3600032685593,"lng":126.929762040389,"src":"Sheet5","note":""},{"kind":"kdc","name":"원광대학교 의과대학 산본병원","city":"군포","sector":"치료·방과후","svc":"물리치료","biz":"비영리","tel":"031-390-2758","address":"경기도 군포시 산본로 321","lat":37.359437199999995,"lng":126.93358189999998,"src":"Sheet1만","note":"Sheet5에는 없음(중복·운영 확인 필요)"},{"kind":"kdc","name":"이화아동청소년 상담센터","city":"군포","sector":"치료·방과후","svc":"언어치료,미술치료, 음악치료","biz":"영리","tel":"031-395-2023","address":"","lat":null,"lng":null,"src":"Sheet5","note":"위치 확인 필요"},{"kind":"kdc","name":"조이아동발달센터","city":"군포","sector":"치료·방과후","svc":"언어·놀이·미술·인지치료","biz":"영리","tel":"031-344-0227","address":"군포시 당정동 970-8번지 당정동R앤K프라자 3층 군포시 경기도 KR","lat":37.3480576,"lng":126.95494950000001,"src":"Sheet5","note":""},{"kind":"kdc","name":"중앙언어치료교육원","city":"군포","sector":"치료·방과후","svc":"언어·놀이·인지·감각통합치료","biz":"영리","tel":"031-395-7585","address":"군포시 산본동 1136","lat":37.3601028,"lng":126.93101589999999,"src":"Sheet5","note":""},{"kind":"kdc","name":"한세통합예술상담센터","city":"군포","sector":"치료·방과후","svc":"음악치료, 미술치료","biz":"영리","tel":"031-450-5195","address":"","lat":null,"lng":null,"src":"Sheet5","note":"위치 확인 필요"},{"kind":"kdc","name":"놀작상상무지개미술학원","city":"군포","sector":"학원·체육","svc":"미술","biz":"영리","tel":"010-5469-3260","address":"경기 군포시 송부로 42","lat":37.316041432700416,"lng":126.9190315399932,"src":"Sheet5","note":""},{"kind":"kdc","name":"더샵피아노","city":"군포","sector":"학원·체육","svc":"피아노","biz":"영리","tel":"031-8068-7056","address":"경기도 군포시 당동 904-5 그린프라자","lat":37.34795,"lng":126.94386,"src":"Sheet5","note":"지도 표기명: 더 샵 피아노 학원"},{"kind":"kdc","name":"용인대국가대표태권도","city":"군포","sector":"학원·체육","svc":"태권도","biz":"영리","tel":"010-5685-7688","address":"경기도 군포시 고산로151번길 26-4 태영프라자 4층","lat":37.34647,"lng":126.95575,"src":"Sheet5","note":"지도 표기명: 용인대국가대표태권도장"},{"kind":"kdc","name":"피엠씨(PMC) 실용음악학원(학원시설)","city":"군포","sector":"학원·체육","svc":"음악교육","biz":"영리","tel":"031-396-0096","address":"경기도 군포시 금정도 873-4 번지 명산빌딩 4층","lat":37.357048999999996,"lng":126.932292,"src":"Sheet5","note":""},{"kind":"kdc","name":"리엔리언어심리학습치료센터","city":"의왕","sector":"치료·방과후","svc":"언어·미술·놀이·학습·감각통합치료","biz":"영리","tel":"031-421-6206","address":"경기 의왕시 안양판교로 219","lat":37.389622720497044,"lng":126.99562195158516,"src":"Sheet5","note":""},{"kind":"kdc","name":"마음공간 선율 예술심리상담센터","city":"의왕","sector":"치료·방과후","svc":"음악치료, 미술치료, 원예치료","biz":"영리","tel":"031-426-8280","address":"경기도 의왕시 청계동 991","lat":37.3898169,"lng":126.99465769999999,"src":"Sheet5","note":""},{"kind":"kdc","name":"메인체육센터","city":"의왕","sector":"치료·방과후","svc":"심리운동·놀이체육·특수체육","biz":"영리","tel":"031-342-1282","address":"경기 의왕시 경수대로 257","lat":37.3491905967864,"lng":126.972637487871,"src":"Sheet5","note":""},{"kind":"kdc","name":"봄봄아동청소년발달센터","city":"의왕","sector":"치료·방과후","svc":"언어치료,놀이치료","biz":"영리","tel":"031-424-3650","address":"경기도 의왕시 안양판교로 99 스마일타워 305호","lat":37.395566699999996,"lng":126.98510329999998,"src":"Sheet5","note":""},{"kind":"kdc","name":"의왕시장애아재활치료센터","city":"의왕","sector":"치료·방과후","svc":"언어·놀이·미술·인지·감각통합치료","biz":"비영리","tel":"031-455-5613","address":"경기 의왕시 오전공업길 13","lat":37.355599033813675,"lng":126.96684818270133,"src":"Sheet5","note":""},{"kind":"kdc","name":"의왕언어심리상담센터","city":"의왕","sector":"치료·방과후","svc":"인지재활,행동재활, 운동재활,미술재활","biz":"영리","tel":"010-4832-1591","address":"경기 의왕시 갈미2로 40","lat":37.3794621055129,"lng":126.971412728781,"src":"Sheet5","note":""},{"kind":"kdc","name":"한국심리발달센터","city":"의왕","sector":"치료·방과후","svc":"언어치료, 놀이치료,미술치료","biz":"영리","tel":"031-8069-8299","address":"","lat":null,"lng":null,"src":"Sheet5","note":"위치 확인 필요"},{"kind":"kdc","name":"해누리아동발달센터","city":"의왕","sector":"치료·방과후","svc":"언어·놀이·음악·감각통합·인지치료","biz":"영리","tel":"031-424-7017","address":"경기도 의왕시 갈미2로 16 301호","lat":37.3788081,"lng":126.97422220000001,"src":"Sheet5","note":""},{"kind":"kdc","name":"효나소아청소년과의원부설 발달증진센터","city":"의왕","sector":"치료·방과후","svc":"언어치료,감각통합,작업치료,놀이재활","biz":"영리","tel":"031-427-8262","address":"경기도 의왕시 오전동 324-42번지 서해그랑블더스타스퀘어상가 1동 226호 KR","lat":37.3498679,"lng":126.97345729999999,"src":"Sheet5","note":""},{"kind":"kdc","name":"희망나래장애인복지관","city":"의왕","sector":"치료·방과후","svc":"언어·놀이·인지·음악·작업·물리치료 여가프로그램","biz":"비영리","tel":"031-467-7354","address":"경기 의왕시 오전로 27","lat":37.34867,"lng":126.98123,"src":"Sheet5","note":"Sheet1 전화 031-477-8510"},{"kind":"kdc","name":"김종오 합기도(학원체육시설)","city":"의왕","sector":"학원·체육","svc":"합기도","biz":"영리","tel":"031-461-5051","address":"경기도 의왕시 삼동 199-4","lat":37.3212328,"lng":126.9522939,"src":"Sheet5","note":""},{"kind":"kdc","name":"부곡경희대석사태권도","city":"의왕","sector":"학원·체육","svc":"태권도","biz":"영리","tel":"031-461-2466","address":"경기 의왕시 까치골길 22","lat":37.317851139457,"lng":126.955550437425,"src":"Sheet5","note":""},{"kind":"kdc","name":"사랑가득 음악학원","city":"의왕","sector":"학원·체육","svc":"피아노","biz":"영리","tel":"031-348-0067","address":"의왕시 삼동 277-6번지 205호 의왕시 경기도 KR","lat":37.321543399999996,"lng":126.9555277,"src":"Sheet5","note":""},{"kind":"kdc","name":"위드필드","city":"의왕","sector":"학원·체육","svc":"축구","biz":"영리","tel":"031-425-8747","address":"경기 의왕시 갈미2로 34","lat":37.3792604734478,"lng":126.972241550544,"src":"Sheet5","note":""},{"kind":"kdc","name":"아인음악교습소","city":"","sector":"학원·체육","svc":"피아노","biz":"영리","tel":"010-2888-1770","address":"","lat":null,"lng":null,"src":"Sheet5","note":"위치 확인 필요"}];
+
+  var META = {"basis":"27.01.01","basisLabel":"27. 1. 1.","sheetId":"1D5ln4414Ksij8KyHLQkmm-2zEs8sOFmnKvvZoBl763g","tabs":{"schools":"학교현황","kdc":"꿈이든카드_기관"}};
+
+  if (!window.L){
+    var mEl = document.getElementById('map');
+    if (mEl) mEl.innerHTML = '<div class="fallback">지도 라이브러리(Leaflet)를 불러오지 못했습니다.<br>인터넷 연결을 확인한 뒤 새로고침해 주세요.</div>';
+    return;
+  }
+
+  /* ---------------- constants ---------------- */
+  var LEVELS = [
+    { key:'특수학교', short:'특수', color:'#6b7280' },
+    { key:'유치원',   short:'유',   color:'#22c55e' },
+    { key:'초등학교', short:'초',   color:'#3b82f6' },
+    { key:'중학교',   short:'중',   color:'#ec4899' },
+    { key:'고등학교', short:'고',   color:'#f59e0b' }
+  ];
+  var COLOR = {}, SHORT = {};
+  LEVELS.forEach(function(l){ COLOR[l.key] = l.color; SHORT[l.key] = l.short; });
+
+  var CENTER = { lat:37.3555, lng:126.9555 };
+  var FAV_KEY = 'gw_map_favs', REC_KEY = 'gw_map_recent';
+  var KDC_COLOR = '#7c3aed';
+  COLOR['기관'] = KDC_COLOR; SHORT['기관'] = '기관';
+  var SECTORS = [{ key:'전체', label:'전체' }, { key:'치료·방과후', label:'치료·방과후' }, { key:'학원·체육', label:'학원·체육' }];
+
+  var state = { mode:'school', level:'전체', sector:'전체', city:'전체', ref:null, refMarker:null, filtered:[] };
+  var markers = {};
+  var BYNAME = {};
+  function index(){
+    BYNAME = {};
+    DATA.forEach(function(s){ s.kind = 'school'; BYNAME[s.name] = s; });
+    KDC.forEach(function(k){ k.kind = 'kdc'; BYNAME[k.name] = k; });
+  }
+  index();
+  function inKdc(){ return state.mode === 'kdc'; }
+  function curList(){ return inKdc() ? KDC : DATA; }
+  function itemColor(x){ return x && x.kind === 'kdc' ? KDC_COLOR : (COLOR[x && x.level] || '#6b7280'); }
+
+  /* ---------------- storage ---------------- */
+  var memStore = {};
+  function sget(k){
+    try { return window.localStorage.getItem(k); } catch (e){ return memStore[k] || null; }
+  }
+  function sset(k, v){
+    try { window.localStorage.setItem(k, v); } catch (e){ memStore[k] = v; }
+  }
+  function loadArr(k){
+    try { var raw = sget(k); var a = raw ? JSON.parse(raw) : []; return (a instanceof Array) ? a : []; }
+    catch (e){ return []; }
+  }
+  var favs = loadArr(FAV_KEY).filter(function(n){ return !!BYNAME[n]; });
+  var recents = loadArr(REC_KEY).filter(function(n){ return !!BYNAME[n]; });
+
+  function isFav(n){ return favs.indexOf(n) > -1; }
+  function saveFavs(){ sset(FAV_KEY, JSON.stringify(favs)); }
+  function saveRecents(){ sset(REC_KEY, JSON.stringify(recents)); }
+
+  /* ---------------- 구글시트 실시간 연동 ---------------- */
+  function norm(s){ return String(s == null ? '' : s).replace(/\s+/g, ''); }
+  function num(v){ var n = Number(String(v == null ? '' : v).replace(/[,\s]/g, '')); return isFinite(n) ? n : 0; }
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+
+  function parseCsv(text){
+    var rows = [], row = [], cur = '', q = false, i, ch;
+    for (i = 0; i < text.length; i++){
+      ch = text.charAt(i);
+      if (q){
+        if (ch === '"'){
+          if (text.charAt(i + 1) === '"'){ cur += '"'; i++; } else { q = false; }
+        } else { cur += ch; }
+      } else if (ch === '"'){ q = true; }
+      else if (ch === ','){ row.push(cur); cur = ''; }
+      else if (ch === '\n'){ row.push(cur); rows.push(row); row = []; cur = ''; }
+      else if (ch !== '\r'){ cur += ch; }
+    }
+    if (cur !== '' || row.length){ row.push(cur); rows.push(row); }
+    return rows;
+  }
+
+  function toTable(rows){
+    if (!rows || rows.length < 2) return [];
+    var hi = 0, i, j;
+    for (i = 0; i < Math.min(rows.length, 4); i++){
+      for (j = 0; j < (rows[i] || []).length; j++){
+        var c = norm(rows[i][j]);
+        if (c === '학교명' || c === '기관명'){ hi = i; break; }
+      }
+      if (hi) break;
+    }
+    var head = (rows[hi] || []).map(norm), out = [], r, o, any;
+    for (i = hi + 1; i < rows.length; i++){
+      r = rows[i]; o = {}; any = false;
+      if (!r || !r.length) continue;
+      for (j = 0; j < head.length; j++){
+        if (!head[j]) continue;
+        o[head[j]] = String(r[j] == null ? '' : r[j]).trim();
+        if (o[head[j]]) any = true;
+      }
+      if (any) out.push(o);
+    }
+    return out;
+  }
+
+  var GRADE_COLS = [
+    ['만3세','유치원','만3세'], ['만4세','유치원','만4세'], ['만5세','유치원','만5세'], ['만6세','유치원','만6세'],
+    ['초1학년','초등','1학년'], ['초2학년','초등','2학년'], ['초3학년','초등','3학년'],
+    ['초4학년','초등','4학년'], ['초5학년','초등','5학년'], ['초6학년','초등','6학년'],
+    ['중1학년','중등','1학년'], ['중2학년','중등','2학년'], ['중3학년','중등','3학년'],
+    ['고1학년','고등','1학년'], ['고2학년','고등','2학년'], ['고3학년','고등','3학년'],
+    ['전공과1년','전공과','1년'], ['전공과2년','전공과','2년']
+  ];
+  var PROC_NAME = { '유치원':'유치원', '초등':'초등과정', '중등':'중학부', '고등':'고등부', '전공과':'전공과' };
+
+  function gradesFromRow(o){
+    var procs = {}, n = 0, i;
+    for (i = 0; i < GRADE_COLS.length; i++){
+      var v = num(o[norm(GRADE_COLS[i][0])]);
+      if (v > 0){ procs[GRADE_COLS[i][1]] = true; n++; }
+    }
+    if (!n) return null;
+    var keys = Object.keys(procs), multi = keys.length > 1;
+    var groups = [], cur = null, k;
+    for (i = 0; i < GRADE_COLS.length; i++){
+      var proc = GRADE_COLS[i][1];
+      if (!procs[proc]) continue;
+      if (!cur || cur[0] !== (multi ? PROC_NAME[proc] : null)){
+        cur = [multi ? PROC_NAME[proc] : null, []];
+        groups.push(cur);
+      }
+      cur[1].push([GRADE_COLS[i][2], num(o[norm(GRADE_COLS[i][0])]), 0, 0]);
+    }
+    return groups;
+  }
+  function gmap(gs){
+    var m = {};
+    (gs || []).forEach(function(g){ (g[1] || []).forEach(function(r){ m[r[0]] = (m[r[0]] || 0) + num(r[1]) + num(r[2]) + num(r[3]); }); });
+    return m;
+  }
+  function sameTotals(a, b){
+    var ma = gmap(a), mb = gmap(b), ka = Object.keys(ma), i;
+    if (!Object.keys(mb).length || ka.length !== Object.keys(mb).length) return false;
+    for (i = 0; i < ka.length; i++){ if (ma[ka[i]] !== mb[ka[i]]) return false; }
+    return true;
+  }
+
+  function schoolsFromSheet(rows){
+    var t = toTable(rows), out = [];
+    t.forEach(function(o){
+      var name = o[norm('학교명')];
+      if (!name) return;
+      if (norm(o[norm('특수학급설치')]) === 'N') return;
+      var lat = num(o[norm('위도')]), lng = num(o[norm('경도')]);
+      if (!lat || !lng) return;
+      var emb = BYNAME[name] && BYNAME[name].kind === 'school' ? BYNAME[name] : null;
+      var fresh = gradesFromRow(o);
+      var grades = fresh, gnote = '';
+      if (fresh && emb && emb.grades && sameTotals(fresh, emb.grades)) grades = emb.grades;
+      else if (fresh && emb && emb.grades) gnote = '학년별 인원은 구글시트 값입니다(특수/순회/일반 구성은 시트에 없어 표시하지 않음).';
+      else if (fresh && !emb) gnote = '구글시트에서 새로 추가된 학교입니다(특수/순회/일반 구성은 시트에 없어 막대로 표시하지 않음).';
+      out.push({
+        kind:'school', name:name, level:o[norm('학교급')] || '초등학교', city:o[norm('지역')] || '',
+        lat:lat, lng:lng, address:o[norm('도로명주소')] || (emb ? emb.address : ''),
+        special:num(o[norm('특수학급')]), itinerant:num(o[norm('순회학급')]), major:num(o[norm('전공과학급')]),
+        stu_s:num(o[norm('특수배치')]), stu_i:num(o[norm('순회배치')]), stu_g:num(o[norm('일반배치')]),
+        stu:num(o[norm('총학생수')]) || (num(o[norm('특수배치')]) + num(o[norm('순회배치')]) + num(o[norm('일반배치')])),
+        note:o[norm('비고')] || '', grades:grades, gnote:gnote,
+        breakdown:emb && emb.breakdown ? emb.breakdown : null
+      });
+    });
+    return out;
+  }
+
+  function kdcFromSheet(rows){
+    var t = toTable(rows), out = [];
+    t.forEach(function(o){
+      var name = o[norm('기관명')];
+      if (!name) return;
+      var lat = num(o[norm('위도')]), lng = num(o[norm('경도')]);
+      out.push({
+        kind:'kdc', name:name, city:o[norm('지역')] || '', sector:o[norm('구분')] || '치료·방과후',
+        svc:o[norm('제공서비스')] || '', biz:o[norm('사업자유형')] || '', tel:o[norm('전화번호')] || '',
+        address:o[norm('도로명주소')] || '', lat:lat || null, lng:lng || null,
+        src:o[norm('출처')] || '', note:o[norm('비고')] || ''
+      });
+    });
+    return out;
+  }
+
+  function csvUrl(tab){
+    return 'https://docs.google.com/spreadsheets/d/' + META.sheetId + '/gviz/tq?tqx=out:csv&headers=1&sheet=' + encodeURIComponent(tab);
+  }
+  function fetchTab(tab){
+    return new Promise(function(resolve, reject){
+      var ctrl = null, timer = null;
+      try { if (window.AbortController) ctrl = new AbortController(); } catch (e){}
+      if (ctrl){ timer = setTimeout(function(){ try { ctrl.abort(); } catch (e){} }, 8000); }
+      fetch(csvUrl(tab), ctrl ? { cache:'no-store', signal:ctrl.signal } : { cache:'no-store' })
+        .then(function(r){
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.text();
+        })
+        .then(function(txt){
+          if (timer) clearTimeout(timer);
+          var head = txt.replace(/^\s+/, '').slice(0, 400);
+          if (!head || head.charAt(0) === '<' || head.indexOf('google.visualization') > -1) throw new Error('not shared');
+          resolve(parseCsv(txt));
+        })
+        .catch(function(e){ if (timer) clearTimeout(timer); reject(e); });
+    });
+  }
+
+  function setSync(kind, txt, stamp){
+    var b = document.getElementById('syncBtn'), t = document.getElementById('syncTxt'), s = document.getElementById('syncStamp');
+    if (b) b.className = 'sb ' + kind;
+    if (t) t.textContent = txt;
+    if (s) s.textContent = stamp || '';
+  }
+
+  function syncNow(){
+    if (!window.fetch){ setSync('off', '내장 데이터', META.basisLabel + ' 기준'); return; }
+    setSync('wait', '시트 확인 중…', '');
+    Promise.all([
+      fetchTab(META.tabs.schools).then(function(r){ return r; }, function(){ return null; }),
+      fetchTab(META.tabs.kdc).then(function(r){ return r; }, function(){ return null; })
+    ]).then(function(res){
+      var okS = false, okK = false;
+      if (res[0]){ var s2 = schoolsFromSheet(res[0]); if (s2.length >= 10){ DATA = s2; okS = true; } }
+      if (res[1]){ var k2 = kdcFromSheet(res[1]); if (k2.length >= 5){ KDC = k2; okK = true; } }
+      index();
+      favs = favs.filter(function(n){ return !!BYNAME[n]; });
+      recents = recents.filter(function(n){ return !!BYNAME[n]; });
+      buildChips(); syncChips(); render(); renderFavs(); renderRecents();
+      if (okS || okK){
+        var d = new Date();
+        setSync('live', '실시간 연동', '시트 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' 동기화');
+      } else {
+        setSync('off', '내장 데이터', META.basisLabel + ' 기준 · 시트 비공개/오프라인');
+      }
+    }, function(){ setSync('off', '내장 데이터', META.basisLabel + ' 기준'); });
+  }
+
+  /* ---------------- helpers ---------------- */
+  function haversine(a, b){
+    var R = 6371000, toRad = Math.PI / 180;
+    var dLat = (b.lat - a.lat) * toRad, dLng = (b.lng - a.lng) * toRad;
+    var la1 = a.lat * toRad, la2 = b.lat * toRad;
+    var h = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng/2) * Math.sin(dLng/2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function fmtDist(m){
+    if (m == null || isNaN(m)) return '';
+    if (m < 1000) return Math.round(m/10) * 10 + 'm';
+    return (m/1000).toFixed(m < 10000 ? 1 : 0) + 'km';
+  }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+  function classTotal(s){ return s.special + s.itinerant + s.major; }
+  function levelShort(k){ return SHORT[k] || k; }
+  function isMobile(){ try { return window.matchMedia('(max-width:860px)').matches; } catch (e){ return false; } }
+  function byName(n){ return BYNAME[n] || null; }
+
+  /* ---------------- map ---------------- */
+  var map = L.map('map', { zoomControl:false, preferCanvas:false }).setView([CENTER.lat, CENTER.lng], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자'
+  }).addTo(map);
+  L.control.zoom({ position:'bottomright' }).addTo(map);
+  L.control.scale({ position:'bottomright', imperial:false }).addTo(map);
+  var layer = L.layerGroup().addTo(map);
+
+  /* ---------------- toast ---------------- */
+  var toastEl = document.getElementById('toast'), toastTimer = null;
+  function toast(t){
+    if (!toastEl) return;
+    toastEl.textContent = t || '';
+    toastEl.className = 'toast on';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.className = 'toast'; }, 3600);
+  }
+
+  /* ---------------- popup ---------------- */
+  function gradesHTML(s){
+    var gs = s.grades;
+    if (!gs || !gs.length) return '';
+    var mixed = false, i, j;
+    for (i = 0; i < gs.length; i++){
+      for (j = 0; j < gs[i][1].length; j++){
+        if (gs[i][1][j][2] || gs[i][1][j][3]) mixed = true;
+      }
+    }
+    var h = ['<div class="gsec"><div class="ghd"><span>🎒 학년별 현황</span><span class="gs">합계 ' + s.stu + '명</span></div><div class="gwrap">'];
+    for (i = 0; i < gs.length; i++){
+      var title = gs[i][0], rows = gs[i][1], gsum = 0, max = 1, k;
+      for (k = 0; k < rows.length; k++){
+        var t = rows[k][1] + rows[k][2] + rows[k][3];
+        gsum += t;
+        if (t > max) max = t;
+      }
+      if (title) h.push('<div class="ggrp"><div class="ggrph"><span>' + esc(title) + '</span><span>' + gsum + '명</span></div>');
+      for (k = 0; k < rows.length; k++){
+        var r = rows[k], n = r[1] + r[2] + r[3], seg = '';
+        if (n){
+          if (r[1]) seg += '<i class="s" style="width:' + (r[1] / max * 100).toFixed(1) + '%"></i>';
+          if (r[2]) seg += '<i class="i" style="width:' + (r[2] / max * 100).toFixed(1) + '%"></i>';
+          if (r[3]) seg += '<i class="g" style="width:' + (r[3] / max * 100).toFixed(1) + '%"></i>';
+        }
+        h.push('<div class="gr' + (n ? '' : ' z') + '"><span class="gn">' + esc(r[0]) + '</span>' +
+               '<span class="gb">' + seg + '</span><span class="gv">' + (n ? n : '–') + '</span></div>');
+      }
+      if (title) h.push('</div>');
+    }
+    h.push('</div>');
+    if (mixed){
+      h.push('<div class="gleg"><span><i class="s"></i>특수학급</span><span><i class="i"></i>순회</span><span><i class="g"></i>일반학급</span></div>');
+    }
+    h.push('</div>');
+    return h.join('');
+  }
+
+  function popupHTML(s){
+    var parts = [];
+    parts.push('<div class="pop">');
+    parts.push('<div class="ttl"><span class="tn">' + esc(s.name) + '</span>' +
+      '<button class="favb' + (isFav(s.name) ? ' on' : '') + '" type="button" data-fav="' + esc(s.name) + '" aria-label="즐겨찾기">' +
+      (isFav(s.name) ? '★' : '☆') + '</button></div>');
+    var badges = ['<span class="badge city">' + esc(s.city) + '</span>',
+                  '<span class="badge" style="background:' + COLOR[s.level] + '">' + esc(s.level) + '</span>'];
+    if (s.note && s.note !== '특수학교') badges.push('<span class="badge ghost">' + esc(s.note) + '</span>');
+    if (s.level === '특수학교') badges.push('<span class="badge ghost">유·초·중·고·전공과</span>');
+    parts.push('<div class="badges">' + badges.join('') + '</div>');
+    parts.push('<div class="addr">📍 ' + esc(s.address) + '</div>');
+
+    var cells = [];
+    cells.push('<div class="cell"><b>' + s.special + '</b><span>' + (s.level === '특수학교' ? '학급' : '특수학급') + '</span></div>');
+    if (s.itinerant > 0) cells.push('<div class="cell"><b>' + s.itinerant + '</b><span>순회학급</span></div>');
+    if (s.major > 0) cells.push('<div class="cell"><b>' + s.major + '</b><span>전공과</span></div>');
+    cells.push('<div class="cell"><b>' + s.stu + '</b><span>학생</span></div>');
+    parts.push('<div class="grid">' + cells.join('') + '</div>');
+
+    var stu = '<b>' + s.stu + '명</b> 특수교육대상자';
+    var det = [];
+    if (s.stu_s) det.push((s.level === '특수학교' ? '특수 ' : '특수학급 ') + s.stu_s);
+    if (s.stu_i) det.push('순회 ' + s.stu_i);
+    if (s.stu_g) det.push('일반학급 ' + s.stu_g);
+    if (det.length) stu += ' <span style="color:#92400e">(' + det.join(' · ') + ')</span>';
+    parts.push('<div class="stu">' + stu + '</div>');
+
+    if (s.breakdown && s.level !== '특수학교'){
+      parts.push('<div class="bd">' + Object.keys(s.breakdown).map(function(k){
+        return k + ' ' + s.breakdown[k] + '명';
+      }).join(' · ') + '</div>');
+    }
+
+    parts.push(gradesHTML(s));
+
+    if (s.gnote){
+      parts.push('<div class="bd" style="margin:0 0 8px">※ ' + esc(s.gnote) + '</div>');
+    }
+
+    if (state.ref){
+      var d = haversine(state.ref, s);
+      parts.push('<div class="dist">📏 ' + esc(state.ref.label) + '에서 직선 ' + fmtDist(d) + '</div>');
+    }
+    var kurl = 'https://map.kakao.com/link/to/' + encodeURIComponent(s.name) + ',' + s.lat + ',' + s.lng;
+    parts.push('<a class="kakao" href="' + kurl + '" target="_blank" rel="noopener">🚗 카카오맵에서 자동차 길찾기</a>');
+    parts.push('</div>');
+    return parts.join('');
+  }
+
+  function kdcPopupHTML(s){
+    var parts = ['<div class="pop kdcpop">'];
+    parts.push('<div class="ttl"><span class="tn">' + esc(s.name) + '</span>' +
+      '<button class="favb' + (isFav(s.name) ? ' on' : '') + '" type="button" data-fav="' + esc(s.name) + '" aria-label="즐겨찾기">' +
+      (isFav(s.name) ? '★' : '☆') + '</button></div>');
+    var col = s.sector === '학원·체육' ? '#0f766e' : KDC_COLOR;
+    var badges = ['<span class="badge city">' + esc(s.city || '지역 미상') + '</span>',
+                  '<span class="badge" style="background:' + col + '">' + esc(s.sector || '기관') + '</span>'];
+    if (s.biz) badges.push('<span class="badge ghost">' + esc(s.biz) + '</span>');
+    parts.push('<div class="badges">' + badges.join('') + '</div>');
+    if (s.address) parts.push('<div class="addr">📍 ' + esc(s.address) + '</div>');
+    else parts.push('<div class="warn">주소를 지도에서 확인하지 못했습니다. 전화로 위치를 확인해 주세요.</div>');
+    if (s.svc) parts.push('<div class="svc">' + esc(s.svc) + '</div>');
+    if (s.tel) parts.push('<div class="tel">☎ <a href="tel:' + esc(String(s.tel).replace(/[^0-9+]/g, '')) + '">' + esc(s.tel) + '</a></div>');
+    if (s.note) parts.push('<div class="meta">' + esc(s.note) + '</div>');
+    if (state.ref && s.lat && s.lng){
+      parts.push('<div class="dist">📏 ' + esc(state.ref.label) + '에서 직선 ' + fmtDist(haversine(state.ref, s)) + '</div>');
+    }
+    if (s.lat && s.lng){
+      var kurl2 = 'https://map.kakao.com/link/to/' + encodeURIComponent(s.name) + ',' + s.lat + ',' + s.lng;
+      parts.push('<a class="kakao" href="' + kurl2 + '" target="_blank" rel="noopener">🚗 카카오맵에서 길찾기</a>');
+    }
+    parts.push('</div>');
+    return parts.join('');
+  }
+
+  /* ---------------- markers ---------------- */
+  function render(){
+    layer.clearLayers();
+    markers = {};
+    var list = curList();
+    state.filtered = list.filter(function(s){
+      if (s.kind === 'kdc'){
+        return (state.city === '전체' || s.city === state.city) &&
+               (state.sector === '전체' || s.sector === state.sector);
+      }
+      return (state.level === '전체' || s.level === state.level) &&
+             (state.city === '전체' || s.city === state.city);
+    });
+    state.filtered.forEach(function(s){
+      if (!s.lat || !s.lng) return;
+      var kd = s.kind === 'kdc';
+      var m = L.circleMarker([s.lat, s.lng], {
+        radius: kd ? 6 : 7, color:'#ffffff', weight: kd ? 1.8 : 2.2, opacity: 1,
+        fillColor: itemColor(s), fillOpacity: .95,
+        bubblingMouseEvents: false
+      });
+      m.bindTooltip(s.name, { direction:'right', offset:[9, -6], className:'maplbl' + (kd ? ' kdc' : ''), opacity:1 });
+      m.bindPopup(function(){ return s.kind === 'kdc' ? kdcPopupHTML(s) : popupHTML(s); }, { maxWidth: 300, autoPanPadding:[18,18] });
+      m.on('click', function(){ pushRecent(s.name); });
+      m.addTo(layer);
+      markers[s.name] = m;
+    });
+    applyLabels();
+    renderStats();
+    renderCards();
+    renderNear();
+  }
+
+  function applyLabels(){
+    var perm = state.filtered.length <= 18 || (map.getZoom && map.getZoom() >= 15);
+    state.filtered.forEach(function(s){
+      var m = markers[s.name];
+      if (!m) return;
+      var kd = s.kind === 'kdc';
+      if (m.unbindTooltip) m.unbindTooltip();
+      m.bindTooltip(s.name, { permanent: !!perm, direction:'right', offset:[9, -6], className:'maplbl' + (kd ? ' kdc' : ''), opacity:1 });
+    });
+  }
+
+  /* ---------------- stats ---------------- */
+  function renderStats(){
+    var el = function(id){ return document.getElementById(id); };
+    var s1 = el('stSchools'), s2 = el('stClasses'), s3 = el('stStudents');
+    var l1 = el('stL1'), l2 = el('stL2'), l3 = el('stL3');
+    if (inKdc()){
+      var n = state.filtered.length, a = 0, b = 0;
+      state.filtered.forEach(function(s){ if (s.city === '군포') a++; else if (s.city === '의왕') b++; });
+      if (s1) s1.textContent = n;
+      if (s2) s2.textContent = a;
+      if (s3) s3.textContent = b;
+      if (l1) l1.textContent = '기관';
+      if (l2) l2.textContent = '군포';
+      if (l3) l3.textContent = '의왕';
+      return;
+    }
+    var c = 0, st = 0;
+    state.filtered.forEach(function(s){ c += classTotal(s); st += num(s.stu); });
+    if (s1) s1.textContent = state.filtered.length;
+    if (s2) s2.textContent = c;
+    if (s3) s3.textContent = st;
+    if (l1) l1.textContent = '설치교';
+    if (l2) l2.textContent = '학급';
+    if (l3) l3.textContent = '학생';
+  }
+
+  /* ---------------- chips ---------------- */
+  function buildChips(){
+    var lc = document.getElementById('levelChips');
+    var h = [];
+    if (inKdc()){
+      SECTORS.forEach(function(x, i){
+        h.push('<button class="chip' + (i === 0 ? ' on' : '') + '" type="button" data-sector="' + x.key + '">' +
+          (i ? '<i class="cdot k"></i>' : '') + x.label + '</button>');
+      });
+    } else {
+      h.push('<button class="chip on" type="button" data-level="전체">전체</button>');
+      LEVELS.forEach(function(l){
+        h.push('<button class="chip" type="button" data-level="' + l.key + '">' +
+          '<i class="cdot" style="background:' + l.color + '"></i>' + l.short + '</button>');
+      });
+    }
+    if (lc) lc.innerHTML = h.join('');
+
+    var cc = document.getElementById('cityChips');
+    var h2 = ['<button class="chip on" type="button" data-city="전체">전체</button>'];
+    ['군포', '의왕'].forEach(function(c){
+      h2.push('<button class="chip" type="button" data-city="' + c + '">' + c + '</button>');
+    });
+    if (cc) cc.innerHTML = h2.join('');
+
+    var qEl2 = document.getElementById('listQ');
+    if (qEl2) qEl2.placeholder = inKdc() ? '기관명으로 목록 좁히기' : '학교명으로 목록 좁히기';
+    var top = document.getElementById('q');
+    if (top) top.placeholder = inKdc() ? '기관명 검색 (예: 그린아동, 재활치료센터)' : '학교명 · 주소 검색 (예: 산본초, 군포시 산본로 451)';
+  }
+  function syncChips(){
+    [].forEach.call(document.querySelectorAll('#levelChips .chip'), function(b){
+      if (b.hasAttribute('data-sector')) b.classList.toggle('on', b.getAttribute('data-sector') === state.sector);
+      else b.classList.toggle('on', b.getAttribute('data-level') === state.level);
+    });
+    [].forEach.call(document.querySelectorAll('#cityChips .chip'), function(b){
+      b.classList.toggle('on', b.getAttribute('data-city') === state.city);
+    });
+  }
+
+  /* ---------------- school cards ---------------- */
+  function renderCards(){
+    var box = document.getElementById('cards');
+    if (!box) return;
+    var qEl2 = document.getElementById('listQ');
+    var q = (qEl2 && qEl2.value ? qEl2.value : '').replace(/\s+/g, '').toLowerCase();
+    var arr = state.filtered.slice().sort(function(a, b){
+      try { return a.name.localeCompare(b.name, 'ko'); } catch (e){ return a.name < b.name ? -1 : 1; }
+    });
+    if (q){
+      arr = arr.filter(function(s){ return s.name.replace(/\s+/g, '').toLowerCase().indexOf(q) > -1; });
+    }
+    var cnt = document.getElementById('listCnt');
+    if (cnt) cnt.textContent = arr.length + (inKdc() ? '곳' : '개교');
+    var sub = document.getElementById('listCntSub');
+    if (sub){
+      if (inKdc()) sub.textContent = (state.city === '전체' && state.sector === '전체') ? '' :
+        '(' + (state.city === '전체' ? '전체' : state.city) + (state.sector === '전체' ? '' : ' · ' + state.sector) + ')';
+      else sub.textContent = (state.level === '전체' && state.city === '전체') ? '' :
+        '(' + (state.city === '전체' ? '전체' : state.city) + (state.level === '전체' ? '' : ' · ' + levelShort(state.level)) + ')';
+    }
+
+    if (!arr.length){
+      box.innerHTML = '<p class="empty">' + (inKdc() ? '조건에 맞는 기관이 없습니다. 필터를 바꿔 보세요.' : '조건에 맞는 학교가 없습니다. 필터를 바꿔 보세요.') + '</p>';
+      return;
+    }
+    var h = [];
+    arr.forEach(function(s){
+      if (s.kind === 'kdc'){
+        var kcol = s.sector === '학원·체육' ? '#0f766e' : KDC_COLOR;
+        var meta = [s.city || '지역 미상'];
+        if (s.sector) meta.push(s.sector);
+        if (s.tel) meta.push('<span class="tel">' + esc(s.tel) + '</span>');
+        if (!s.lat || !s.lng) meta.push('주소 미확인');
+        h.push('<div class="card" role="button" tabindex="0" data-school="' + esc(s.name) + '">' +
+          '<span class="dot" style="background:' + kcol + '"></span>' +
+          '<span class="cc"><span class="cn">' + esc(s.name) + '</span>' +
+          '<span class="cm">' + meta.join(' · ') + '</span></span>' +
+          '<span class="cb" style="background:' + kcol + '">' + (s.sector === '학원·체육' ? '학원' : '치료') + '</span></div>');
+        return;
+      }
+      var extra = '';
+      if (s.itinerant) extra += ' · 순회 ' + s.itinerant;
+      if (s.major) extra += ' · 전공 ' + s.major;
+      h.push('<div class="card" role="button" tabindex="0" data-school="' + esc(s.name) + '">' +
+        '<span class="dot" style="background:' + itemColor(s) + '"></span>' +
+        '<span class="cc"><span class="cn">' + esc(s.name) + '</span>' +
+        '<span class="cm">' + classTotal(s) + '학급' + extra + ' · ' + s.stu + '명</span></span>' +
+        '<span class="cb" style="background:' + itemColor(s) + '">' + levelShort(s.level) + '</span>' +
+        '<button class="starb' + (isFav(s.name) ? ' on' : '') + '" type="button" data-fav="' + esc(s.name) + '" aria-label="즐겨찾기">' +
+        (isFav(s.name) ? '★' : '☆') + '</button></div>');
+    });
+    box.innerHTML = h.join('');
+  }
+
+  /* ---------------- near list ---------------- */
+  function renderNear(){
+    var box = document.getElementById('nearlist');
+    var refbox = document.getElementById('refbox');
+    if (!box) return;
+    if (!state.ref){
+      if (refbox) refbox.hidden = true;
+      box.innerHTML = '<p class="empty">🏠 주소를 검색하거나 📍 현재 위치를 사용하면 가까운 ' + (inKdc() ? '기관' : '학교') + '를 거리순으로 보여 드립니다. (최대 15곳)</p>';
+      return;
+    }
+    if (refbox){
+      refbox.hidden = false;
+      var rl = document.getElementById('refLabel');
+      if (rl) rl.textContent = '기준: ' + state.ref.label;
+    }
+    var arr = state.filtered.filter(function(s){ return s.lat && s.lng; }).map(function(s){ return { s:s, d:haversine(state.ref, s) }; })
+      .sort(function(a, b){ return a.d - b.d; }).slice(0, 15);
+    if (!arr.length){ box.innerHTML = '<p class="empty">표시할 ' + (inKdc() ? '기관' : '학교') + '가 없습니다.</p>'; return; }
+    var h = [];
+    arr.forEach(function(o){
+      h.push('<div class="ni" role="button" tabindex="0" data-school="' + esc(o.s.name) + '">' +
+        '<span class="dot" style="background:' + itemColor(o.s) + '"></span>' +
+        '<span class="nn">' + esc(o.s.name) + '</span>' +
+        '<span class="nd">' + fmtDist(o.d) + '</span>' +
+        '<button class="nst' + (isFav(o.s.name) ? ' on' : '') + '" type="button" data-fav="' + esc(o.s.name) + '" aria-label="즐겨찾기">' +
+        (isFav(o.s.name) ? '★' : '☆') + '</button></div>');
+    });
+    box.innerHTML = h.join('');
+  }
+
+  /* ---------------- favorites / recents ---------------- */
+  function renderFavs(){
+    var box = document.getElementById('favList');
+    if (!box) return;
+    var cEl = document.getElementById('favCount');
+    if (cEl) cEl.textContent = favs.length ? favs.length + '곳' : '';
+    if (!favs.length){
+      box.innerHTML = '<p class="empty">목록이나 팝업의 ☆를 누르면 여기에 저장됩니다.</p>';
+      return;
+    }
+    var h = [];
+    favs.forEach(function(n){
+      var s = byName(n);
+      if (!s) return;
+      h.push('<div class="bl" role="button" tabindex="0" data-school="' + esc(n) + '">' +
+        '<span class="dot" style="background:' + itemColor(s) + '"></span>' +
+        '<span class="bn">' + esc(n) + '</span>' +
+        '<button class="bx" type="button" data-fav="' + esc(n) + '" aria-label="즐겨찾기 해제">★</button></div>');
+    });
+    box.innerHTML = h.join('');
+  }
+
+  function renderRecents(){
+    var box = document.getElementById('recentList');
+    if (!box) return;
+    if (!recents.length){
+      box.innerHTML = '<p class="empty">최근에 본 학교가 여기에 표시됩니다.</p>';
+      return;
+    }
+    var h = [];
+    recents.forEach(function(n){
+      var s = byName(n);
+      if (!s) return;
+      h.push('<div class="bl" role="button" tabindex="0" data-school="' + esc(n) + '">' +
+        '<span class="dot" style="background:' + itemColor(s) + '"></span>' +
+        '<span class="bn">' + esc(n) + '</span></div>');
+    });
+    box.innerHTML = h.join('');
+  }
+
+  function pushRecent(n){
+    var out = [n];
+    for (var i = 0; i < recents.length && out.length < 6; i++){
+      if (recents[i] !== n) out.push(recents[i]);
+    }
+    recents = out;
+    saveRecents();
+    renderRecents();
+  }
+
+  function syncFavButtons(n){
+    var on = isFav(n);
+    var list = document.querySelectorAll('[data-fav]');
+    [].forEach.call(list, function(b){
+      if (b.getAttribute('data-fav') !== n) return;
+      b.textContent = on ? '★' : '☆';
+      b.classList.toggle('on', on);
+    });
+  }
+
+  function toggleFav(n){
+    if (!byName(n)) return;
+    var i = favs.indexOf(n);
+    if (i > -1){ favs.splice(i, 1); } else { favs.unshift(n); }
+    saveFavs();
+    renderFavs();
+    syncFavButtons(n);
+    toast(i > -1 ? '⭐ 즐겨찾기에서 뺐습니다.' : '⭐ 즐겨찾기에 저장했습니다.');
+  }
+
+  /* ---------------- focus ---------------- */
+  function focusSchool(name){
+    var s = byName(name);
+    if (!s) return;
+    if (s.kind === 'kdc'){
+      var need = (state.mode !== 'kdc') ||
+                 (state.city !== '전체' && s.city && s.city !== state.city) ||
+                 (state.sector !== '전체' && s.sector && s.sector !== state.sector);
+      if (need){
+        state.mode = 'kdc'; state.city = '전체'; state.sector = '전체';
+        syncMode(); buildChips(); syncChips(); render();
+      }
+    } else if ((state.mode === 'kdc') || (state.level !== '전체' && s.level !== state.level) ||
+               (state.city !== '전체' && s.city !== state.city)){
+      state.mode = 'school'; state.level = '전체'; state.city = '전체';
+      syncMode(); buildChips(); syncChips();
+      render();
+    }
+    map.flyTo([s.lat, s.lng], 16, { duration:.7 });
+    hideSuggest();
+    var qEl2 = document.getElementById('q');
+    if (qEl2) qEl2.value = s.name;
+    pushRecent(s.name);
+    setTimeout(function(){
+      var m = markers[s.name];
+      if (m) m.openPopup();
+    }, 760);
+    if (isMobile()) closeSb();
+  }
+
+  function syncMode(){
+    [].forEach.call(document.querySelectorAll('#modeTabs .mode'), function(b){
+      var on = b.getAttribute('data-mode') === state.mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+
+  function setMode(m){
+    if (state.mode === m) return;
+    state.mode = m;
+    syncMode();
+    buildChips();
+    syncChips();
+    render();
+    fitAll();
+  }
+
+  /* ---------------- tabs ---------------- */
+  function showTab(key){
+    [].forEach.call(document.querySelectorAll('.mi'), function(b){
+      var on = b.getAttribute('data-tab') === key;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    [].forEach.call(document.querySelectorAll('.view'), function(v){
+      v.hidden = (v.id !== 'view-' + key);
+    });
+    var body = document.getElementById('sbBody');
+    if (body) body.scrollTop = 0;
+  }
+
+  /* ---------------- sidebar (mobile) ---------------- */
+  function openSb(){
+    var sb = document.getElementById('sidebar');
+    var sc = document.getElementById('scrim');
+    if (sb) sb.classList.add('open');
+    if (sc) sc.classList.add('on');
+  }
+  function closeSb(){
+    var sb = document.getElementById('sidebar');
+    var sc = document.getElementById('scrim');
+    if (sb) sb.classList.remove('open');
+    if (sc) sc.classList.remove('on');
+    setTimeout(function(){ if (map.invalidateSize) map.invalidateSize(); }, 240);
+  }
+
+  /* ---------------- reference point ---------------- */
+  function setRef(lat, lng, label, kind){
+    state.ref = { lat:lat, lng:lng, label:label, kind:kind };
+    if (state.refMarker) map.removeLayer(state.refMarker);
+    var icon = L.divIcon({
+      className:'', html: kind === 'me' ? '<div class="pulse"></div>' : '<div style="font-size:20px;line-height:1">🏠</div>',
+      iconSize: kind === 'me' ? [16,16] : [22,22], iconAnchor: kind === 'me' ? [8,8] : [11,20]
+    });
+    state.refMarker = L.marker([lat, lng], { icon:icon, zIndexOffset:1000, interactive:true })
+      .bindTooltip(label, { direction:'top', offset:[0,-10] })
+      .addTo(map);
+    renderNear();
+    showTab('near');
+    if (isMobile()) openSb();
+    render();   // 팝업의 거리 다시 계산
+  }
+  function clearRef(){
+    state.ref = null;
+    if (state.refMarker){ map.removeLayer(state.refMarker); state.refMarker = null; }
+    var msg = document.getElementById('msg');
+    if (msg) msg.textContent = '';
+    renderNear();
+    render();
+    toast('기준점을 해제했습니다.');
+  }
+
+  /* ---------------- geolocation ---------------- */
+  function setMsg(t, err){
+    var el = document.getElementById('msg');
+    if (el){ el.textContent = t || ''; el.className = 'msg' + (err ? ' err' : ''); }
+  }
+
+  function geolocate(){
+    if (!navigator.geolocation || !navigator.geolocation.getCurrentPosition){
+      setMsg('이 브라우저에서는 위치 기능을 쓸 수 없습니다.', true);
+      toast('이 브라우저에서는 위치 기능을 쓸 수 없습니다.');
+      return;
+    }
+    setMsg('현재 위치를 확인하는 중…');
+    toast('현재 위치를 확인하는 중…');
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var lat = pos.coords.latitude, lng = pos.coords.longitude;
+      var inside = lat >= 37.20 && lat <= 37.50 && lng >= 126.78 && lng <= 127.15;
+      setRef(lat, lng, '내 위치', 'me');
+      setMsg(inside ? '내 위치 기준으로 가까운 학교를 정렬했습니다.'
+                    : '현재 위치가 군포·의왕 권역 밖입니다. 거리는 참고용으로만 보세요.');
+      toast(inside ? '📍 내 위치 기준으로 가까운 학교를 정렬했습니다.'
+                   : '현재 위치가 군포·의왕 권역 밖입니다. 거리는 참고용으로 보세요.');
+      map.flyTo([lat, lng], 14, { duration:.7 });
+      if (!inside){
+        setTimeout(function(){ fitAll(); }, 900);
+      }
+    }, function(err){
+      var t = (err && err.code === 1)
+        ? '위치 권한이 거부되었습니다. 브라우저 설정에서 위치 접근을 허용해 주세요.'
+        : '위치를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+      setMsg(t, true);
+      toast(t);
+    }, { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
+  }
+
+  /* ---------------- address search ---------------- */
+  function addrSearch(rawQ){
+    var q = (rawQ || '').replace(/^\s+|\s+$/g, '');
+    if (!q){ setMsg('주소나 아파트명을 입력해 주세요.', true); toast('주소나 아파트명을 입력해 주세요.'); return; }
+    setMsg('주소를 찾는 중…');
+    toast('주소를 찾는 중…');
+    var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=kr&accept-language=ko&q=' + encodeURIComponent(q);
+    fetch(url, { headers:{ 'Accept':'application/json' } })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(list){
+        if (!list || !list.length){
+          var t1 = '주소를 찾지 못했습니다. “군포시 ○○로 ○○”처럼 시 이름을 함께 넣어 보세요.';
+          setMsg(t1, true); toast(t1); return;
+        }
+        var best = null, bd = 1e12;
+        list.forEach(function(p){
+          var d = haversine(CENTER, { lat:+p.lat, lng:+p.lon });
+          if (d < bd){ bd = d; best = p; }
+        });
+        if (!best || bd > 12000){
+          var t2 = '군포·의왕 권역에서 찾지 못했습니다. 시 이름을 함께 넣어 보세요.';
+          setMsg(t2, true); toast(t2); return;
+        }
+        var lat = +best.lat, lng = +best.lon;
+        var label = String(best.display_name || q).split(',').slice(0, 3).join(' ').trim();
+        setRef(lat, lng, label, 'home');
+        setMsg('🏠 ' + label + ' 기준으로 가까운 학교를 정렬했습니다.');
+        toast('🏠 ' + label + ' 기준으로 가까운 학교를 정렬했습니다.');
+        map.flyTo([lat, lng], 14, { duration:.7 });
+      })
+      .catch(function(){
+        var t3 = '주소 검색 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+        setMsg(t3, true); toast(t3);
+      });
+  }
+
+  /* ---------------- search suggestions ---------------- */
+  var qEl = document.getElementById('q');
+  var sgEl = document.getElementById('suggest');
+  var actIdx = -1;
+  var sgList = [];
+
+  function candidates(v){
+    var query = String(v || '').replace(/\s+/g, '').toLowerCase();
+    if (!query) return [];
+    var starts = [], contains = [];
+    curList().forEach(function(s){
+      var n = s.name.replace(/\s+/g, '').toLowerCase();
+      if (n.indexOf(query) === 0) starts.push(s);
+      else if (n.indexOf(query) > -1) contains.push(s);
+    });
+    return starts.concat(contains).slice(0, 9);
+  }
+
+  function showSuggest(v){
+    if (!sgEl) return;
+    sgList = candidates(v);
+    var q = String(v || '').replace(/^\s+|\s+$/g, '');
+    if (!sgList.length && !q){ sgEl.className = 'suggest'; sgEl.innerHTML = ''; actIdx = -1; return; }
+    if (actIdx > sgList.length - 1) actIdx = sgList.length - 1;
+    var h = [];
+    sgList.forEach(function(s, i){
+      h.push('<div class="sg' + (i === actIdx ? ' act' : '') + '" data-school="' + esc(s.name) + '">' +
+        '<span class="dot" style="background:' + itemColor(s) + '"></span>' +
+        '<span class="sn">' + esc(s.name) + '</span>' +
+        '<span class="sc">' + esc(s.city) + ' · ' + esc(s.kind === 'kdc' ? (s.sector || '기관') : levelShort(s.level)) + '</span></div>');
+    });
+    if (!sgList.length && q){
+      h.push('<div class="sugempty">학교명이 일치하지 않습니다. <b>Enter</b>를 누르면 주소로 검색합니다.</div>');
+    }
+    if (q){
+      h.push('<div class="sg addr" data-addr="' + esc(q) + '"><span class="dot" style="background:#0f766e"></span>' +
+        '<span class="sn">🏠 “' + esc(q) + '” 주소로 우리집 찾기</span><span class="sc">Enter</span></div>');
+    }
+    sgEl.innerHTML = h.join('');
+    sgEl.className = 'suggest on';
+  }
+  function hideSuggest(){
+    if (!sgEl) return;
+    sgEl.className = 'suggest';
+    actIdx = -1;
+  }
+
+  /* ---------------- fit ---------------- */
+  function fitAll(){
+    var pts = curList().filter(function(s){ return s.lat && s.lng; }).map(function(s){ return [s.lat, s.lng]; });
+    if (!pts.length) return;
+    var bounds = L.latLngBounds(pts);
+    map.fitBounds(bounds, { paddingTopLeft:[24, 76], paddingBottomRight:[24, 40], maxZoom:14 });
+  }
+
+  /* ---------------- events ---------------- */
+  var evCache = [];
+
+  function on(el, type, fn){
+    if (!el || !el.addEventListener) return;
+    el.addEventListener(type, fn);
+    evCache.push([el, type, fn]);
+  }
+
+  on(document.getElementById('levelChips'), 'click', function(e){
+    var b = e.target.closest ? e.target.closest('.chip') : null;
+    if (!b) return;
+    if (b.hasAttribute('data-sector')){
+      state.sector = b.getAttribute('data-sector') || '전체';
+    } else {
+      state.level = b.getAttribute('data-level') || '전체';
+    }
+    syncChips();
+    render();
+  });
+  on(document.getElementById('cityChips'), 'click', function(e){
+    var b = e.target.closest ? e.target.closest('.chip') : null;
+    if (!b) return;
+    state.city = b.getAttribute('data-city') || '전체';
+    syncChips();
+    render();
+  });
+  on(document.getElementById('listQ'), 'input', function(){ renderCards(); });
+
+  [].forEach.call(document.querySelectorAll('.mi'), function(b){
+    on(b, 'click', function(){ showTab(b.getAttribute('data-tab')); });
+  });
+
+  [].forEach.call(document.querySelectorAll('#modeTabs .mode'), function(b){
+    on(b, 'click', function(){ setMode(b.getAttribute('data-mode')); });
+  });
+  on(document.getElementById('syncBtn'), 'click', function(){ syncNow(); });
+
+  on(document.getElementById('btnMenu'), 'click', openSb);
+  on(document.getElementById('btnCloseSb'), 'click', closeSb);
+  on(document.getElementById('scrim'), 'click', closeSb);
+
+  on(document.getElementById('btnGeo'), 'click', geolocate);
+  on(document.getElementById('btnGeoM'), 'click', geolocate);
+  on(document.getElementById('btnGeoTop'), 'click', geolocate);
+  on(document.getElementById('btnAddr'), 'click', function(){ addrSearch(document.getElementById('addr').value); });
+  on(document.getElementById('addr'), 'keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); addrSearch(document.getElementById('addr').value); }
+  });
+  on(document.getElementById('btnClearRef'), 'click', clearRef);
+
+  function focusHome(){
+    showTab('near');
+    if (isMobile()) openSb();
+    var a = document.getElementById('addr');
+    if (a){ a.focus(); }
+  }
+  on(document.getElementById('btnHomeTop'), 'click', focusHome);
+  on(document.getElementById('btnHomeM'), 'click', focusHome);
+  on(document.getElementById('btnFit'), 'click', function(){ fitAll(); });
+
+  on(document.getElementById('btnClearRecent'), 'click', function(){
+    recents = []; saveRecents(); renderRecents(); toast('최근 검색을 지웠습니다.');
+  });
+
+  if (qEl){
+    on(qEl, 'input', function(){ actIdx = -1; showSuggest(qEl.value); });
+    on(qEl, 'focus', function(){ if (qEl.value){ actIdx = -1; showSuggest(qEl.value); } });
+    on(qEl, 'keydown', function(e){
+      var items = sgEl ? sgEl.querySelectorAll('.sg') : [];
+      if (e.key === 'ArrowDown' && items.length){
+        e.preventDefault(); actIdx = Math.min(actIdx + 1, items.length - 1); showSuggest(qEl.value); return;
+      }
+      if (e.key === 'ArrowUp' && items.length){
+        e.preventDefault(); actIdx = Math.max(actIdx - 1, 0); showSuggest(qEl.value); return;
+      }
+      if (e.key === 'Escape'){ hideSuggest(); return; }
+      if (e.key === 'Enter'){
+        e.preventDefault();
+        if (actIdx > -1 && items[actIdx]){
+          var t = items[actIdx];
+          hideSuggest();
+          if (t.getAttribute('data-addr')) addrSearch(t.getAttribute('data-addr'));
+          else focusSchool(t.getAttribute('data-school'));
+          return;
+        }
+        var v = qEl.value;
+        if (sgList.length){ focusSchool(sgList[0].name); return; }
+        hideSuggest();
+        addrSearch(v);
+      }
+    });
+  }
+
+  on(sgEl, 'click', function(e){
+    var it = e.target.closest ? e.target.closest('.sg') : null;
+    if (!it) return;
+    e.stopPropagation();
+    var a = it.getAttribute('data-addr');
+    if (a){ addrSearch(a); hideSuggest(); return; }
+    focusSchool(it.getAttribute('data-school'));
+  });
+
+  on(document, 'click', function(e){
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (!t.closest('#topSearch')) hideSuggest();
+  });
+
+  /* delegated: star + card */
+  on(document, 'click', function(e){
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var fav = t.closest('[data-fav]');
+    if (fav){ e.preventDefault(); toggleFav(fav.getAttribute('data-fav')); return; }
+    var card = t.closest('[data-school]');
+    if (card){ e.preventDefault(); focusSchool(card.getAttribute('data-school')); }
+  });
+
+  on(document, 'keydown', function(e){
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (t.closest('[data-fav]')) return;
+    var card = t.closest('[data-school]');
+    if (card){ e.preventDefault(); focusSchool(card.getAttribute('data-school')); }
+  });
+
+  on(map, 'popupopen', function(e){
+    var el = e && e.popup && e.popup.getElement ? e.popup.getElement() : null;
+    if (!el) return;
+    var btns = el.querySelectorAll('[data-fav]');
+    [].forEach.call(btns, function(b){
+      b.addEventListener('click', function(ev){
+        ev.preventDefault();
+        ev.stopPropagation();
+        toggleFav(b.getAttribute('data-fav'));
+        b.textContent = isFav(b.getAttribute('data-fav')) ? '★' : '☆';
+        if (isFav(b.getAttribute('data-fav'))) b.classList.add('on'); else b.classList.remove('on');
+      });
+    });
+  });
+
+  on(map, 'zoomend', applyLabels);
+  on(window, 'resize', function(){
+    if (map.invalidateSize) map.invalidateSize();
+  });
+
+  /* ---------------- boot ---------------- */
+  buildChips();
+  syncMode();
+  render();
+  renderFavs();
+  renderRecents();
+  showTab('search');
+  fitAll();
+  syncNow();
+})();
+</script>
+</body>
+</html>
