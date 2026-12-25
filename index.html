@@ -234,7 +234,7 @@
   .leaflet-control-zoom a{color:#111827!important}
   .leaflet-control-attribution{font-size:9px!important;background:rgba(255,255,255,.82)!important}
   .leaflet-tooltip.maplbl{background:rgba(255,255,255,.95);border:1px solid #e3dccd;color:#2f2a22;font-size:10px;font-weight:800;
-    padding:2px 6px;border-radius:7px;box-shadow:0 2px 6px rgba(0,0,0,.12);white-space:nowrap}
+    padding:2px 6px;border-radius:7px;box-shadow:0 2px 6px rgba(0,0,0,.12);white-space:nowrap;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .leaflet-tooltip.maplbl:before{display:none}
   .fallback{display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;
     font-size:13px;line-height:1.6;color:#374151;background:#f9fafb}
@@ -970,9 +970,20 @@
         fillColor: itemColor(s), fillOpacity: .95,
         bubblingMouseEvents: false
       });
-      m.bindTooltip(s.name, { direction:'right', offset:[9, -6], className:'maplbl' + (kd ? ' kdc' : ''), opacity:1 });
+      m.bindTooltip(s.name, { direction:'right', offset:[9, -6], className:'maplbl' + (kd ? ' kdc' : ''), opacity:1, interactive:true });
       m.bindPopup(function(){ return s.kind === 'kdc' ? kdcPopupHTML(s) : popupHTML(s); }, { maxWidth: 300, autoPanPadding:[18,18] });
       m.on('click', function(){ pushRecent(s.name); });
+      m.on('tooltipopen', function(e){
+        var el = e.tooltip && e.tooltip.getElement ? e.tooltip.getElement() : null;
+        if (el && !el._mapClickBound){
+          el._mapClickBound = true;
+          L.DomEvent.on(el, 'click', function(ev){
+            L.DomEvent.stopPropagation(ev);
+            pushRecent(s.name);
+            m.openPopup();
+          });
+        }
+      });
       m.addTo(layer);
       markers[s.name] = m;
     });
@@ -989,7 +1000,7 @@
       if (!m) return;
       var kd = s.kind === 'kdc';
       if (m.unbindTooltip) m.unbindTooltip();
-      m.bindTooltip(s.name, { permanent: !!perm, direction:'right', offset:[9, -6], className:'maplbl' + (kd ? ' kdc' : ''), opacity:1 });
+      m.bindTooltip(s.name, { permanent: !!perm, direction:'right', offset:[9, -6], className:'maplbl' + (kd ? ' kdc' : ''), opacity:1, interactive:true });
     });
   }
 
