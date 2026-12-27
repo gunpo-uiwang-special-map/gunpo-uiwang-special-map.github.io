@@ -81,6 +81,50 @@
   .szcard .sz-go{flex:0 0 auto;white-space:nowrap;font-size:10.5px;font-weight:800;color:#fff;background:#1d4ed8;
     padding:5px 9px;border-radius:999px;line-height:1.2;box-shadow:0 1px 4px rgba(29,78,216,.25)}
 
+  /* 학구도 경계 표시 토글 (학구도 바로가기 카드 바로 아래) */
+  .hgbox{margin-top:7px;padding:8px 9px 7px;background:#fff;border:1px solid var(--line);border-radius:12px}
+  .hgbox[hidden]{display:none !important}
+  .hgbox-h{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+  .hgbox-t{font-size:11.5px;font-weight:800;color:#2f2a22;letter-spacing:-.2px}
+  .hgbox-b{font-size:9.5px;font-weight:800;color:#64748b;background:#f1f5f9;border-radius:999px;padding:1px 7px;white-space:nowrap}
+  .hgseg{display:flex;gap:3px;padding:3px;background:#f4eede;border:1px solid var(--line);border-radius:11px}
+  .hgb{flex:1;min-width:0;border:0;background:transparent;border-radius:8px;padding:6px 2px;font-size:11px;font-weight:800;color:#6b6355;
+    cursor:pointer;line-height:1.25;white-space:nowrap;letter-spacing:-.2px}
+  .hgb:hover{color:#243b53}
+  .hgb.on{background:#fff;color:#1d4ed8;box-shadow:0 1px 5px rgba(40,30,0,.14)}
+  .hgb[data-hg="mid"].on{color:#be185d}
+  .hgbox-n{margin:6px 1px 0;font-size:10px;color:#7b715f;line-height:1.5;word-break:keep-all}
+  .hgbox-n.err{color:#b91c1c}
+  .hgbox-note{margin:3px 1px 0;font-size:9.5px;color:#8a7f6b;line-height:1.5;word-break:keep-all}
+  .leaflet-tooltip.hgtip{background:rgba(255,255,255,.96);border:1px solid #cbd5e1;color:#1e293b;font-size:11px;
+    font-weight:800;padding:3px 7px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.16);white-space:nowrap}
+  .leaflet-tooltip.hgtip:before{display:none}
+  .hglbl{display:inline-block;transform:translate(-50%,-50%);font-size:10px;font-weight:900;letter-spacing:-.2px;
+    color:#1e3a8a;background:rgba(255,255,255,.92);border:1px solid #93c5fd;padding:1px 6px;border-radius:999px;white-space:nowrap;
+    box-shadow:0 1px 4px rgba(15,23,42,.18);pointer-events:none}
+  .hglbl.mid{color:#831843;border-color:#f9a8d4}
+  .hgpop .hgdesc{font-size:11px;color:#374151;line-height:1.5;margin-bottom:7px;word-break:keep-all}
+  .hgpop .meta{font-size:9.5px;color:#6b7280;font-weight:700;line-height:1.4;margin-top:2px;word-break:keep-all}
+
+  /* 주소 검색 결과 상단: 배정 학구 카드 */
+  .hgcard{margin-top:8px;padding:9px 10px 8px;background:linear-gradient(#f5f9ff,#eef5ff);border:1px solid #c7d8fb;
+    border-radius:12px;box-shadow:0 2px 10px rgba(37,99,235,.08)}
+  .hgcard[hidden]{display:none !important}
+  .hgcard-load{font-size:11px;font-weight:800;color:#1e3a8a;line-height:1.45}
+  .hgcard-load.err{color:#b91c1c}
+  .hgcard-h{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
+  .hgcard-h .ht{font-size:11.5px;font-weight:800;color:#1e3a8a;letter-spacing:-.2px}
+  .hgcard-h .hb{font-size:9.5px;font-weight:800;color:#64748b;background:#fff;border:1px solid #dbe4f3;border-radius:999px;padding:1px 6px;white-space:nowrap}
+  .hgrow{display:flex;align-items:flex-start;gap:6px;padding:4px 0}
+  .hgrow + .hgrow{border-top:1px dashed #d3dff6}
+  .hgrow .hk{flex:0 0 auto;min-width:32px;text-align:center;font-size:9.5px;font-weight:800;color:#fff;background:#3b82f6;
+    border-radius:6px;padding:2px 5px;margin-top:1px}
+  .hgrow.mid .hk{background:#db2777}
+  .hgrow .hv{flex:1;min-width:0}
+  .hgrow .hvn{display:block;font-size:12px;font-weight:800;color:#1e293b;line-height:1.35;word-break:keep-all}
+  .hgrow .hvs{display:block;font-size:10px;color:#5b6b85;font-weight:700;line-height:1.45;margin-top:1px;word-break:keep-all}
+  .hgcard .hn{margin-top:5px;padding-top:5px;border-top:1px solid #dbe6fa;font-size:9.5px;color:#64748b;line-height:1.45;word-break:keep-all}
+
   /* chips + fields */
   .chips{display:flex;gap:5px;flex-wrap:wrap}
   .chips.city{margin-top:6px}
@@ -120,6 +164,7 @@
   .msg.err{color:#b91c1c}
   .refbox{display:flex;align-items:center;gap:6px;margin-top:8px;padding:7px 9px;background:#eef6f4;border:1px solid #d3e9e3;
     border-radius:10px;font-size:11px;font-weight:700;color:#0f5e52;line-height:1.4}
+  .refbox[hidden]{display:none !important}
   .refbox .rb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .refbox button{border:0;background:none;color:#0f766e;font-size:10.5px;font-weight:800;cursor:pointer;padding:0;flex:0 0 auto}
   .nearlist{display:flex;flex-direction:column;gap:2px;margin-top:8px}
@@ -415,6 +460,19 @@
         </span>
         <span class="sz-go" aria-hidden="true">열기 ↗</span>
       </a>
+      <div class="hgbox" id="hgBox">
+        <div class="hgbox-h">
+          <span class="hgbox-t">🧭 학구도 경계 보기</span>
+          <span class="hgbox-b">2026.09.20. 공공데이터</span>
+        </div>
+        <div class="hgseg" id="hgSeg" role="group" aria-label="학구도 경계 표시 선택">
+          <button class="hgb on" type="button" data-hg="off" aria-pressed="true">끄기</button>
+          <button class="hgb" type="button" data-hg="elem" aria-pressed="false">초등 통학구역</button>
+          <button class="hgb" type="button" data-hg="mid" aria-pressed="false">중학교 학구·학군</button>
+        </div>
+        <p class="hgbox-n" id="hgStatus">경계 유형을 고르면 지도에 표시됩니다. 주소 검색 시 배정 학구는 자동으로 확인합니다.</p>
+        <p class="hgbox-note">2026.09.20. 공공데이터 기준 · 최종 확인은 공식 학구도 안내서비스에서, 특수교육대상자 배치는 일반 학구도와 다를 수 있습니다.</p>
+      </div>
       <div class="field">
         <span class="fi" aria-hidden="true">🏠</span>
         <input id="addr" type="search" placeholder="우리집 주소 · 아파트명" autocomplete="off" aria-label="우리집 주소 또는 아파트명" />
@@ -423,6 +481,7 @@
       <button class="btn primary" id="btnGeo" type="button">📍 현재 위치로 찾기</button>
       <p class="msg" id="msg"></p>
       <div class="refbox" id="refbox" hidden><span class="rb" id="refLabel"></span><button id="btnClearRef" type="button">해제</button></div>
+      <div class="hgcard" id="hgResult" hidden></div>
       <div class="nearlist" id="nearlist"></div>
     </section>
 
@@ -846,6 +905,253 @@
     });
   })();
 
+  /* ============ 학구도 경계 (한국교육시설안전원 공공데이터 2026.09.20. 기준) ============ */
+  var HG_URL = { elem:'data/hakgudo_elem.geojson', mid:'data/hakgudo_mid.geojson' };
+  var HG_STYLE = {
+    elem:{ color:'#2563eb', weight:2, opacity:.82, fillColor:'#60a5fa', fillOpacity:.14, dashArray:null },
+    mid:{ color:'#be185d', weight:2.2, opacity:.85, fillColor:'#f472b6', fillOpacity:.12, dashArray:'7 5' }
+  };
+  var HG_LABEL_MINZOOM = 14;
+  var HG = { mode:'off', data:{ elem:null, mid:null }, loading:{ elem:null, mid:null }, layers:{ elem:null, mid:null }, labels:null, bbox:null };
+  map.createPane('hakgudo');
+  if (map.getPane('hakgudo')) map.getPane('hakgudo').style.zIndex = 360;
+  map.createPane('hakgudoLbl');
+  if (map.getPane('hakgudoLbl')){ map.getPane('hakgudoLbl').style.zIndex = 365; map.getPane('hakgudoLbl').style.pointerEvents = 'none'; }
+
+  function hgPrep(json){
+    var feats = [], bbox = [180, 90, -180, -90];
+    (json.features || []).forEach(function(f){
+      var g = f.geometry;
+      if (!g) return;
+      var polys = g.type === 'Polygon' ? [g.coordinates] : (g.type === 'MultiPolygon' ? g.coordinates : []);
+      if (!polys.length) return;
+      var bb = [180, 90, -180, -90];
+      polys.forEach(function(rings){
+        rings.forEach(function(ring){
+          ring.forEach(function(pt){
+            var x = pt[0], y = pt[1];
+            if (x < bb[0]) bb[0] = x;
+            if (x > bb[2]) bb[2] = x;
+            if (y < bb[1]) bb[1] = y;
+            if (y > bb[3]) bb[3] = y;
+          });
+        });
+      });
+      feats.push({ id: f.id || (f.properties && f.properties.id), p: f.properties || {}, polys: polys, bb: bb });
+      if (bb[0] < bbox[0]) bbox[0] = bb[0];
+      if (bb[1] < bbox[1]) bbox[1] = bb[1];
+      if (bb[2] > bbox[2]) bbox[2] = bb[2];
+      if (bb[3] > bbox[3]) bbox[3] = bb[3];
+    });
+    return { feats: feats, bbox: bbox };
+  }
+
+  function hgLoad(kind){
+    if (HG.data[kind]) return Promise.resolve(HG.data[kind]);
+    if (HG.loading[kind]) return HG.loading[kind];
+    var p = fetch(HG_URL[kind], { cache:'force-cache' })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(j){
+        var d = hgPrep(j);
+        HG.data[kind] = d;
+        if (!HG.bbox) HG.bbox = d.bbox.slice();
+        else {
+          if (d.bbox[0] < HG.bbox[0]) HG.bbox[0] = d.bbox[0];
+          if (d.bbox[1] < HG.bbox[1]) HG.bbox[1] = d.bbox[1];
+          if (d.bbox[2] > HG.bbox[2]) HG.bbox[2] = d.bbox[2];
+          if (d.bbox[3] > HG.bbox[3]) HG.bbox[3] = d.bbox[3];
+        }
+        return d;
+      })
+      .catch(function(e){ HG.loading[kind] = null; throw e; });
+    HG.loading[kind] = p;
+    return p;
+  }
+
+  /* 클라이언트 사이드 point-in-polygon (위경도, ray casting) */
+  function hgInRing(x, y, ring){
+    var inside = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++){
+      var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  function hgInPoly(x, y, rings){
+    if (!hgInRing(x, y, rings[0])) return false;
+    for (var k = 1; k < rings.length; k++){ if (hgInRing(x, y, rings[k])) return false; }
+    return true;
+  }
+  function hgFind(kind, lat, lng){
+    var d = HG.data[kind];
+    if (!d) return [];
+    var out = [], x = +lng, y = +lat;
+    for (var i = 0; i < d.feats.length; i++){
+      var f = d.feats[i], bb = f.bb;
+      if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) continue;
+      for (var j = 0; j < f.polys.length; j++){
+        if (hgInPoly(x, y, f.polys[j])){ out.push(f.p); break; }
+      }
+    }
+    return out;
+  }
+
+  function hgShortSchool(n){ return String(n || '').replace(/초등학교$/, '초').replace(/중학교$/, '중').replace(/고등학교$/, '고'); }
+
+  function hgPopupHTML(p){
+    var isElem = p.kind === '통학구역' || p.kind === '공동통학구역';
+    var col = isElem ? '#2563eb' : '#be185d';
+    var h = ['<div class="pop hgpop">'];
+    h.push('<div class="ttl"><span class="tn">' + esc(p.name) + '</span></div>');
+    h.push('<div class="badges"><span class="badge" style="background:' + col + '">' + (isElem ? '초등 ' : '중등 ') + esc(p.kind) + '</span>' +
+           '<span class="badge city">' + esc(p.city) + '</span></div>');
+    if (isElem){
+      if (p.kind === '공동통학구역') h.push('<div class="hgdesc">공동통학구역 (' + p.schools.length + '개교 공동) · 연계 학교: <b>' + p.schools.map(esc).join(' · ') + '</b></div>');
+      else h.push('<div class="hgdesc">연계 학교: <b>' + p.schools.map(esc).join(' · ') + '</b></div>');
+    } else {
+      if (p.kind === '중학구') h.push('<div class="hgdesc">배정 중학교: <b>' + p.schools.map(esc).join(' · ') + '</b></div>');
+      else h.push('<div class="hgdesc">학군 내 중학교 ' + p.schools.length + '교: <b>' + p.schools.map(esc).join(' · ') + '</b></div>');
+    }
+    h.push('<div class="meta">2026.09.20. 공공데이터 기준 · 최종 확인은 공식 학구도 안내서비스에서</div></div>');
+    return h.join('');
+  }
+
+  function hgLayerFor(kind){
+    if (HG.layers[kind]) return HG.layers[kind];
+    var d = HG.data[kind], st = HG_STYLE[kind], grp = L.layerGroup();
+    d.feats.forEach(function(f){
+      var geom = { type: f.polys.length === 1 ? 'Polygon' : 'MultiPolygon', coordinates: f.polys.length === 1 ? f.polys[0] : f.polys };
+      var lyr = L.geoJSON({ type:'Feature', properties: f.p, geometry: geom }, {
+        pane: 'hakgudo',
+        style: function(){ return { color:st.color, weight:st.weight, opacity:st.opacity, fillColor:st.fillColor, fillOpacity:st.fillOpacity, dashArray:st.dashArray, lineJoin:'round', lineCap:'round' }; },
+        onEachFeature: function(feat, poly){
+          poly.bindTooltip(esc(f.p.name), { sticky:true, direction:'auto', opacity:1, className:'hgtip' });
+          poly.bindPopup(function(){ return hgPopupHTML(f.p); }, { maxWidth:300, autoPanPadding:[18,18] });
+          poly.on('mouseover', function(){ poly.setStyle({ weight:st.weight + 1.4, opacity:1, fillOpacity:st.fillOpacity + 0.12 }); });
+          poly.on('mouseout', function(){ poly.setStyle({ weight:st.weight, opacity:st.opacity, fillOpacity:st.fillOpacity }); });
+        }
+      });
+      grp.addLayer(lyr);
+    });
+    HG.layers[kind] = grp;
+    return grp;
+  }
+
+  function hgUpdateLabels(){
+    if (HG.labels){ map.removeLayer(HG.labels); HG.labels = null; }
+    if (inKdc() || HG.mode === 'off' || !HG.data[HG.mode]) return;
+    var z = map.getZoom ? map.getZoom() : 0;
+    if (z < HG_LABEL_MINZOOM) return;
+    var grp = L.layerGroup();
+    HG.data[HG.mode].feats.forEach(function(f){
+      var lp = f.p.lp;
+      if (!lp) return;
+      grp.addLayer(L.marker(lp, { pane:'hakgudoLbl', interactive:false, keyboard:false,
+        icon: L.divIcon({ className:'', html:'<span class="hglbl ' + HG.mode + '">' + esc(f.p.short || f.p.name) + '</span>', iconSize:[0,0], iconAnchor:[0,0] }) }));
+    });
+    grp.addTo(map);
+    HG.labels = grp;
+  }
+
+  function hgSyncButtons(){
+    [].forEach.call(document.querySelectorAll('#hgSeg .hgb'), function(b){
+      var on = b.getAttribute('data-hg') === HG.mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function setHgStatus(t, err){
+    var el = document.getElementById('hgStatus');
+    if (!el) return;
+    el.textContent = t || '';
+    el.className = 'hgbox-n' + (err ? ' err' : '');
+  }
+  function hgCountWord(kind){ return kind === 'elem' ? '초등 통학구역' : '중학교 학구·학군'; }
+
+  function hgSetMode(m){
+    if (HG.mode === m) return;
+    HG.mode = m;
+    hgSyncButtons();
+    if (m === 'off'){
+      ['elem', 'mid'].forEach(function(k){ if (HG.layers[k] && map.hasLayer(HG.layers[k])) map.removeLayer(HG.layers[k]); });
+      hgUpdateLabels();
+      setHgStatus('경계를 표시하지 않습니다. 주소 검색 시 배정 학구는 자동으로 확인합니다.');
+      return;
+    }
+    ['elem', 'mid'].forEach(function(k){ if (k !== m && HG.layers[k] && map.hasLayer(HG.layers[k])) map.removeLayer(HG.layers[k]); });
+    setHgStatus(hgCountWord(m) + ' 경계를 불러오는 중…');
+    hgLoad(m).then(function(d){
+      if (HG.mode !== m) return;
+      var lyr = hgLayerFor(m);
+      if (!inKdc() && !map.hasLayer(lyr)) lyr.addTo(map);
+      hgUpdateLabels();
+      setHgStatus(hgCountWord(m) + ' ' + d.feats.length + '개 표시 중 · 경계를 누르면 상세 정보');
+    }, function(){
+      if (HG.mode !== m) return;
+      setHgStatus('학구도 경계 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', true);
+    });
+  }
+
+  function hgApplyVisibility(){
+    var show = !inKdc() && HG.mode !== 'off';
+    ['elem', 'mid'].forEach(function(k){
+      var lyr = HG.layers[k];
+      if (!lyr) return;
+      var on = show && k === HG.mode;
+      if (on && !map.hasLayer(lyr)) lyr.addTo(map);
+      if (!on && map.hasLayer(lyr)) map.removeLayer(lyr);
+    });
+    hgUpdateLabels();
+    renderHakgudoResult();
+  }
+
+  var hgResToken = 0;
+  function renderHakgudoResult(){
+    var box = document.getElementById('hgResult');
+    if (!box) return;
+    if (inKdc() || !state.ref){ box.hidden = true; box.innerHTML = ''; return; }
+    var ref = state.ref, token = ++hgResToken;
+    box.hidden = false;
+    if (HG.data.elem && HG.data.mid){ hgPaintResult(ref, token); return; }
+    box.innerHTML = '<div class="hgcard-load">🏫 배정 학구 확인 중…</div>';
+    Promise.all([hgLoad('elem'), hgLoad('mid')]).then(function(){
+      if (token === hgResToken) hgPaintResult(ref, token);
+    }, function(){
+      if (token !== hgResToken) return;
+      box.innerHTML = '<div class="hgcard-load err">학구도 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';
+    });
+  }
+
+  function hgPaintResult(ref, token){
+    var box = document.getElementById('hgResult');
+    if (!box || token !== hgResToken) return;
+    var e = hgFind('elem', ref.lat, ref.lng)[0] || null;
+    var m = hgFind('mid', ref.lat, ref.lng)[0] || null;
+    var bb = HG.bbox;
+    var inArea = !!(bb && ref.lng >= bb[0] && ref.lng <= bb[2] && ref.lat >= bb[1] && ref.lat <= bb[3]);
+    var h = [];
+    h.push('<div class="hgcard-h"><span class="ht">🏫 배정 학구</span><span class="hb">2026.09.20. 기준</span></div>');
+    h.push('<div class="hgrow"><span class="hk">초등</span><span class="hv">');
+    if (e){
+      h.push('<span class="hvn">' + esc(e.name) + '</span>');
+      h.push('<span class="hvs">' + (e.kind === '공동통학구역' ? '공동통학구역(' + e.schools.length + '개교) · ' : '') + '연계 ' + e.schools.map(esc).join(', ') + '</span>');
+    } else {
+      h.push('<span class="hvn">확인 안 됨</span><span class="hvs">' + (inArea ? '이 위치는 초등 통학구역이 지정되지 않은 구역입니다.' : '군포·의왕 관내가 아닙니다.') + '</span>');
+    }
+    h.push('</span></div>');
+    h.push('<div class="hgrow mid"><span class="hk">중등</span><span class="hv">');
+    if (m){
+      h.push('<span class="hvn">' + esc(m.name) + '</span>');
+      if (m.kind === '중학구') h.push('<span class="hvs">배정 중학교: ' + m.schools.map(esc).join(', ') + '</span>');
+      else h.push('<span class="hvs">학군 내 중학교 ' + m.schools.length + '교: ' + m.schools.map(function(s){ return esc(hgShortSchool(s)); }).join('·') + '</span>');
+    } else {
+      h.push('<span class="hvn">확인 안 됨</span><span class="hvs">' + (inArea ? '이 위치는 중학교 학구·학군이 지정되지 않은 구역입니다.' : '군포·의왕 관내가 아닙니다.') + '</span>');
+    }
+    h.push('</span></div>');
+    h.push('<div class="hn">2026.09.20. 공공데이터 기준 · 최종 확인은 공식 학구도 안내서비스에서, 특수교육대상자 배치는 일반 학구도와 다를 수 있습니다.</div>');
+    box.innerHTML = h.join('');
+  }
+
   /* ---------------- toast ---------------- */
   var toastEl = document.getElementById('toast'), toastTimer = null;
   function toast(t){
@@ -1152,6 +1458,7 @@
     var box = document.getElementById('nearlist');
     var refbox = document.getElementById('refbox');
     if (!box) return;
+    renderHakgudoResult();
     if (!state.ref){
       if (refbox) refbox.hidden = true;
       box.innerHTML = '<p class="empty">🏠 주소를 검색하거나 📍 현재 위치를 사용하면 가까운 ' + (inKdc() ? '기관을' : '학교를') + ' 거리순으로 보여 드립니다. (최대 15곳)</p>';
@@ -1297,6 +1604,9 @@
     if (sIc) sIc.textContent = kd ? '💳' : '🏫';
     var sz = document.getElementById('szCard');
     if (sz) sz.hidden = kd;   // 학구도 카드는 ‘우리집 주변 학교 찾기’에만 표시
+    var hb = document.getElementById('hgBox');
+    if (hb) hb.hidden = kd;   // 학구도 경계 토글도 ‘우리집 주변 학교 찾기’(특수학급 보기)에만 표시
+    hgApplyVisibility();
   }
 
   /* 모바일 첫 화면 하단 빠른 메뉴 (모드별로 버튼 구성이 바뀐다) */
@@ -1582,6 +1892,11 @@
     if (e.key === 'Enter'){ e.preventDefault(); addrSearch(document.getElementById('addr').value); }
   });
   on(document.getElementById('btnClearRef'), 'click', clearRef);
+  on(document.getElementById('hgSeg'), 'click', function(e){
+    var b = e.target.closest ? e.target.closest('.hgb') : null;
+    if (!b) return;
+    hgSetMode(b.getAttribute('data-hg'));
+  });
 
   function focusHome(){
     showTab('near');
@@ -1675,7 +1990,7 @@
     });
   });
 
-  on(map, 'zoomend', applyLabels);
+  on(map, 'zoomend', function(){ applyLabels(); hgUpdateLabels(); });
   on(window, 'resize', function(){
     if (map.invalidateSize) map.invalidateSize();
   });
@@ -1689,6 +2004,10 @@
   showTab('search');
   fitAll();
   syncNow();
+  // 학구도 경계 데이터(총 약 150KB)는 첫 화면 표시 뒤 조용히 미리 받아 둔다
+  setTimeout(function(){
+    Promise.all([hgLoad('elem'), hgLoad('mid')]).then(function(){ renderHakgudoResult(); }, function(){});
+  }, 600);
 })();
 </script>
 </body>
