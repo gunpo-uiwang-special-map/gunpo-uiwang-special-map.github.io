@@ -92,7 +92,6 @@
     cursor:pointer;line-height:1.25;white-space:nowrap;letter-spacing:-.2px}
   .hgb:hover{color:#243b53}
   .hgb.on{background:#fff;color:#1d4ed8;box-shadow:0 1px 5px rgba(40,30,0,.14)}
-  .hgb[data-hg="mid"].on{color:#be185d}
   .hgbox-n{margin:6px 1px 0;font-size:10px;color:#7b715f;line-height:1.5;word-break:keep-all}
   .hgbox-n.err{color:#b91c1c}
   .hgbox-note{margin:3px 1px 0;font-size:9.5px;color:#8a7f6b;line-height:1.5;word-break:keep-all}
@@ -102,7 +101,6 @@
   .hglbl{display:inline-block;transform:translate(-50%,-50%);font-size:10px;font-weight:900;letter-spacing:-.2px;
     color:#1e3a8a;background:rgba(255,255,255,.92);border:1px solid #93c5fd;padding:1px 6px;border-radius:999px;white-space:nowrap;
     box-shadow:0 1px 4px rgba(15,23,42,.18);pointer-events:none}
-  .hglbl.mid{color:#831843;border-color:#f9a8d4}
   .hgpop .hgdesc{font-size:11px;color:#374151;line-height:1.5;margin-bottom:7px;word-break:keep-all}
   .hgpop .meta{font-size:9.5px;color:#6b7280;font-weight:700;line-height:1.4;margin-top:2px;word-break:keep-all}
 
@@ -119,7 +117,6 @@
   .hgrow + .hgrow{border-top:1px dashed #d3dff6}
   .hgrow .hk{flex:0 0 auto;min-width:32px;text-align:center;font-size:9.5px;font-weight:800;color:#fff;background:#3b82f6;
     border-radius:6px;padding:2px 5px;margin-top:1px}
-  .hgrow.mid .hk{background:#db2777}
   .hgrow .hv{flex:1;min-width:0}
   .hgrow .hvn{display:block;font-size:12px;font-weight:800;color:#1e293b;line-height:1.35;word-break:keep-all}
   .hgrow .hvs{display:block;font-size:10px;color:#5b6b85;font-weight:700;line-height:1.45;margin-top:1px;word-break:keep-all}
@@ -468,7 +465,6 @@
         <div class="hgseg" id="hgSeg" role="group" aria-label="학구도 경계 표시 선택">
           <button class="hgb on" type="button" data-hg="off" aria-pressed="true">끄기</button>
           <button class="hgb" type="button" data-hg="elem" aria-pressed="false">초등 통학구역</button>
-          <button class="hgb" type="button" data-hg="mid" aria-pressed="false">중학교 학구·학군</button>
         </div>
         <p class="hgbox-n" id="hgStatus">경계 유형을 고르면 지도에 표시됩니다. 주소 검색 시 배정 학구는 자동으로 확인합니다.</p>
         <p class="hgbox-note">2026.09.20. 공공데이터 기준 · 최종 확인은 공식 학구도 안내서비스에서, 특수교육대상자 배치는 일반 학구도와 다를 수 있습니다.</p>
@@ -905,14 +901,13 @@
     });
   })();
 
-  /* ============ 학구도 경계 (한국교육시설안전원 공공데이터 2026.09.20. 기준) ============ */
-  var HG_URL = { elem:'data/hakgudo_elem.geojson', mid:'data/hakgudo_mid.geojson' };
+  /* ============ 학구도 경계 (한국교육시설안전원 공공데이터 2026.09.20. 기준 · 초등 통학구역) ============ */
+  var HG_URL = { elem:'data/hakgudo_elem.geojson' };
   var HG_STYLE = {
-    elem:{ color:'#2563eb', weight:2, opacity:.82, fillColor:'#60a5fa', fillOpacity:.14, dashArray:null },
-    mid:{ color:'#be185d', weight:2.2, opacity:.85, fillColor:'#f472b6', fillOpacity:.12, dashArray:'7 5' }
+    elem:{ color:'#2563eb', weight:2, opacity:.82, fillColor:'#60a5fa', fillOpacity:.14, dashArray:null }
   };
   var HG_LABEL_MINZOOM = 14;
-  var HG = { mode:'off', data:{ elem:null, mid:null }, loading:{ elem:null, mid:null }, layers:{ elem:null, mid:null }, labels:null, bbox:null };
+  var HG = { mode:'off', data:{ elem:null }, loading:{ elem:null }, layers:{ elem:null }, labels:null, bbox:null };
   map.createPane('hakgudo');
   if (map.getPane('hakgudo')) map.getPane('hakgudo').style.zIndex = 360;
   map.createPane('hakgudoLbl');
@@ -996,22 +991,13 @@
     return out;
   }
 
-  function hgShortSchool(n){ return String(n || '').replace(/초등학교$/, '초').replace(/중학교$/, '중').replace(/고등학교$/, '고'); }
-
   function hgPopupHTML(p){
-    var isElem = p.kind === '통학구역' || p.kind === '공동통학구역';
-    var col = isElem ? '#2563eb' : '#be185d';
     var h = ['<div class="pop hgpop">'];
     h.push('<div class="ttl"><span class="tn">' + esc(p.name) + '</span></div>');
-    h.push('<div class="badges"><span class="badge" style="background:' + col + '">' + (isElem ? '초등 ' : '중등 ') + esc(p.kind) + '</span>' +
+    h.push('<div class="badges"><span class="badge" style="background:#2563eb">초등 ' + esc(p.kind) + '</span>' +
            '<span class="badge city">' + esc(p.city) + '</span></div>');
-    if (isElem){
-      if (p.kind === '공동통학구역') h.push('<div class="hgdesc">공동통학구역 (' + p.schools.length + '개교 공동) · 연계 학교: <b>' + p.schools.map(esc).join(' · ') + '</b></div>');
-      else h.push('<div class="hgdesc">연계 학교: <b>' + p.schools.map(esc).join(' · ') + '</b></div>');
-    } else {
-      if (p.kind === '중학구') h.push('<div class="hgdesc">배정 중학교: <b>' + p.schools.map(esc).join(' · ') + '</b></div>');
-      else h.push('<div class="hgdesc">학군 내 중학교 ' + p.schools.length + '교: <b>' + p.schools.map(esc).join(' · ') + '</b></div>');
-    }
+    if (p.kind === '공동통학구역') h.push('<div class="hgdesc">공동통학구역 (' + p.schools.length + '개교 공동) · 연계 학교: <b>' + p.schools.map(esc).join(' · ') + '</b></div>');
+    else h.push('<div class="hgdesc">연계 학교: <b>' + p.schools.map(esc).join(' · ') + '</b></div>');
     h.push('<div class="meta">2026.09.20. 공공데이터 기준 · 최종 확인은 공식 학구도 안내서비스에서</div></div>');
     return h.join('');
   }
@@ -1047,7 +1033,7 @@
       var lp = f.p.lp;
       if (!lp) return;
       grp.addLayer(L.marker(lp, { pane:'hakgudoLbl', interactive:false, keyboard:false,
-        icon: L.divIcon({ className:'', html:'<span class="hglbl ' + HG.mode + '">' + esc(f.p.short || f.p.name) + '</span>', iconSize:[0,0], iconAnchor:[0,0] }) }));
+        icon: L.divIcon({ className:'', html:'<span class="hglbl">' + esc(f.p.short || f.p.name) + '</span>', iconSize:[0,0], iconAnchor:[0,0] }) }));
     });
     grp.addTo(map);
     HG.labels = grp;
@@ -1066,26 +1052,24 @@
     el.textContent = t || '';
     el.className = 'hgbox-n' + (err ? ' err' : '');
   }
-  function hgCountWord(kind){ return kind === 'elem' ? '초등 통학구역' : '중학교 학구·학군'; }
-
   function hgSetMode(m){
+    if (m !== 'off' && m !== 'elem') m = 'off';
     if (HG.mode === m) return;
     HG.mode = m;
     hgSyncButtons();
     if (m === 'off'){
-      ['elem', 'mid'].forEach(function(k){ if (HG.layers[k] && map.hasLayer(HG.layers[k])) map.removeLayer(HG.layers[k]); });
+      if (HG.layers.elem && map.hasLayer(HG.layers.elem)) map.removeLayer(HG.layers.elem);
       hgUpdateLabels();
       setHgStatus('경계를 표시하지 않습니다. 주소 검색 시 배정 학구는 자동으로 확인합니다.');
       return;
     }
-    ['elem', 'mid'].forEach(function(k){ if (k !== m && HG.layers[k] && map.hasLayer(HG.layers[k])) map.removeLayer(HG.layers[k]); });
-    setHgStatus(hgCountWord(m) + ' 경계를 불러오는 중…');
+    setHgStatus('초등 통학구역 경계를 불러오는 중…');
     hgLoad(m).then(function(d){
       if (HG.mode !== m) return;
       var lyr = hgLayerFor(m);
       if (!inKdc() && !map.hasLayer(lyr)) lyr.addTo(map);
       hgUpdateLabels();
-      setHgStatus(hgCountWord(m) + ' ' + d.feats.length + '개 표시 중 · 경계를 누르면 상세 정보');
+      setHgStatus('초등 통학구역 ' + d.feats.length + '개 표시 중 · 경계를 누르면 상세 정보');
     }, function(){
       if (HG.mode !== m) return;
       setHgStatus('학구도 경계 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', true);
@@ -1094,13 +1078,11 @@
 
   function hgApplyVisibility(){
     var show = !inKdc() && HG.mode !== 'off';
-    ['elem', 'mid'].forEach(function(k){
-      var lyr = HG.layers[k];
-      if (!lyr) return;
-      var on = show && k === HG.mode;
-      if (on && !map.hasLayer(lyr)) lyr.addTo(map);
-      if (!on && map.hasLayer(lyr)) map.removeLayer(lyr);
-    });
+    var lyr = HG.layers.elem;
+    if (lyr){
+      if (show && !map.hasLayer(lyr)) lyr.addTo(map);
+      if (!show && map.hasLayer(lyr)) map.removeLayer(lyr);
+    }
     hgUpdateLabels();
     renderHakgudoResult();
   }
@@ -1112,9 +1094,9 @@
     if (inKdc() || !state.ref){ box.hidden = true; box.innerHTML = ''; return; }
     var ref = state.ref, token = ++hgResToken;
     box.hidden = false;
-    if (HG.data.elem && HG.data.mid){ hgPaintResult(ref, token); return; }
+    if (HG.data.elem){ hgPaintResult(ref, token); return; }
     box.innerHTML = '<div class="hgcard-load">🏫 배정 학구 확인 중…</div>';
-    Promise.all([hgLoad('elem'), hgLoad('mid')]).then(function(){
+    hgLoad('elem').then(function(){
       if (token === hgResToken) hgPaintResult(ref, token);
     }, function(){
       if (token !== hgResToken) return;
@@ -1126,7 +1108,6 @@
     var box = document.getElementById('hgResult');
     if (!box || token !== hgResToken) return;
     var e = hgFind('elem', ref.lat, ref.lng)[0] || null;
-    var m = hgFind('mid', ref.lat, ref.lng)[0] || null;
     var bb = HG.bbox;
     var inArea = !!(bb && ref.lng >= bb[0] && ref.lng <= bb[2] && ref.lat >= bb[1] && ref.lat <= bb[3]);
     var h = [];
@@ -1137,15 +1118,6 @@
       h.push('<span class="hvs">' + (e.kind === '공동통학구역' ? '공동통학구역(' + e.schools.length + '개교) · ' : '') + '연계 ' + e.schools.map(esc).join(', ') + '</span>');
     } else {
       h.push('<span class="hvn">확인 안 됨</span><span class="hvs">' + (inArea ? '이 위치는 초등 통학구역이 지정되지 않은 구역입니다.' : '군포·의왕 관내가 아닙니다.') + '</span>');
-    }
-    h.push('</span></div>');
-    h.push('<div class="hgrow mid"><span class="hk">중등</span><span class="hv">');
-    if (m){
-      h.push('<span class="hvn">' + esc(m.name) + '</span>');
-      if (m.kind === '중학구') h.push('<span class="hvs">배정 중학교: ' + m.schools.map(esc).join(', ') + '</span>');
-      else h.push('<span class="hvs">학군 내 중학교 ' + m.schools.length + '교: ' + m.schools.map(function(s){ return esc(hgShortSchool(s)); }).join('·') + '</span>');
-    } else {
-      h.push('<span class="hvn">확인 안 됨</span><span class="hvs">' + (inArea ? '이 위치는 중학교 학구·학군이 지정되지 않은 구역입니다.' : '군포·의왕 관내가 아닙니다.') + '</span>');
     }
     h.push('</span></div>');
     h.push('<div class="hn">2026.09.20. 공공데이터 기준 · 최종 확인은 공식 학구도 안내서비스에서, 특수교육대상자 배치는 일반 학구도와 다를 수 있습니다.</div>');
@@ -2006,7 +1978,7 @@
   syncNow();
   // 학구도 경계 데이터(총 약 150KB)는 첫 화면 표시 뒤 조용히 미리 받아 둔다
   setTimeout(function(){
-    Promise.all([hgLoad('elem'), hgLoad('mid')]).then(function(){ renderHakgudoResult(); }, function(){});
+    hgLoad('elem').then(function(){ renderHakgudoResult(); }, function(){});
   }, 600);
 })();
 </script>
